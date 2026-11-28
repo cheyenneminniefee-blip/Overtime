@@ -50,8 +50,8 @@
   "nineSlice":null,
   "origin":4,
   "parent":{
-    "name":"traefin sprites",
-    "path":"folders/traefin sprites.yy",
+    "name":"traefin animations",
+    "path":"folders/traefin animations.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

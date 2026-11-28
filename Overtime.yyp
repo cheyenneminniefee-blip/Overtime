@@ -21,8 +21,8 @@
     {"$GMFolder":"","%Name":"player hitboxes","folderPath":"folders/player animations/player hitboxes.yy","name":"player hitboxes","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"player normals","folderPath":"folders/player animations/player normals.yy","name":"player normals","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"player scripts","folderPath":"folders/player scripts.yy","name":"player scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
-    {"$GMFolder":"","%Name":"traefin sprites","folderPath":"folders/traefin sprites.yy","name":"traefin sprites","resourceType":"GMFolder","resourceVersion":"2.0",},
-    {"$GMFolder":"","%Name":"traefin normal maps","folderPath":"folders/traefin sprites/traefin normal maps.yy","name":"traefin normal maps","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"traefin animations","folderPath":"folders/traefin animations.yy","name":"traefin animations","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"traefin normals","folderPath":"folders/traefin animations/traefin normals.yy","name":"traefin normals","resourceType":"GMFolder","resourceVersion":"2.0",},
   ],
   "ForcedPrefabProjectReferences":[],
   "IncludedFiles":[
@@ -255,6 +255,7 @@
     {"id":{"name":"spr_stamina","path":"sprites/spr_stamina/spr_stamina.yy",},},
     {"id":{"name":"spr_tileset_buildings","path":"sprites/spr_tileset_buildings/spr_tileset_buildings.yy",},},
     {"id":{"name":"spr_tileset_placeholder","path":"sprites/spr_tileset_placeholder/spr_tileset_placeholder.yy",},},
+    {"id":{"name":"spr_traefin_fire","path":"sprites/spr_traefin_fire/spr_traefin_fire.yy",},},
     {"id":{"name":"spr_traefin_idle_nm","path":"sprites/spr_traefin_idle_nm/spr_traefin_idle_nm.yy",},},
     {"id":{"name":"spr_traefin_idle","path":"sprites/spr_traefin_idle/spr_traefin_idle.yy",},},
     {"id":{"name":"spr_traefin_kick","path":"sprites/spr_traefin_kick/spr_traefin_kick.yy",},},
