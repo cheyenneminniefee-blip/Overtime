@@ -1,4 +1,8 @@
 /// scr_tpl_export_all — export every chunk that has a header (F4)
+// Writes to templates_workshop.json (NOT templates.json): with the sandbox
+// on, this file lands in the save area, and save-area files shadow the
+// bundled catalog on reads. A separate name lets scr_tpl_load_all merge the
+// fresh export on top of the committed catalog instead of hiding it.
 function scr_tpl_export_all() {
     var _list = [];
     with (obj_tpl_header) {
@@ -13,7 +17,7 @@ function scr_tpl_export_all() {
         return;
     }
 
-        var _path = working_directory + "templates.json";
+        var _path = working_directory + "templates_workshop.json";
 
     var _f = file_text_open_write(_path);
     file_text_write_string(_f, json_stringify(_list));

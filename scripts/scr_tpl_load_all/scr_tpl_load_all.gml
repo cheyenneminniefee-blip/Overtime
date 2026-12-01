@@ -1,22 +1,56 @@
 /// scr_tpl_load_all — load exported templates (file must be an Included File)
+// Loads the committed catalog (datafiles/templates.json), then merges the
+// live workshop export (templates_workshop.json, written by F4) on top of it
+// by name. This keeps the two from shadowing each other: the sandbox save
+// area takes priority over Included Files on reads, so a F4 export written
+// as templates.json used to hide every catalog chunk added on disk after it.
 function scr_tpl_load_all() {
+    var _read = function(_fname) {
+        if (!file_exists(_fname)) return "";
+        var _f = file_text_open_read(_fname);
+        var _s = "";
+        while (!file_text_eof(_f)) {
+            _s += file_text_read_string(_f);
+            file_text_readln(_f);
+        }
+        file_text_close(_f);
+        return _s;
+    };
+
     global.templates = [];
-    if (!file_exists("templates.json")) {
+    var _s = _read("templates.json");
+    if (_s != "") {
+        global.templates = json_parse(_s);
+    } else {
         show_debug_message("scr_tpl_load_all: templates.json not found in Included Files");
-        return;
     }
-    var _f = file_text_open_read("templates.json");
-    var _s = "";
-    while (!file_text_eof(_f)) {
-        _s += file_text_read_string(_f);
-        file_text_readln(_f);
+
+    // Merge the workshop export: exported chunks replace same-named catalog
+    // entries; hand-authored catalog chunks (not painted in rm_workshop)
+    // are preserved.
+    var _ws = _read("templates_workshop.json");
+    if (_ws != "") {
+        var _exported = json_parse(_ws);
+        for (var _e = 0; _e < array_length(_exported); _e++) {
+            var _name = _exported[_e].name;
+            var _found = false;
+            for (var _t = 0; _t < array_length(global.templates); _t++) {
+                if (global.templates[_t].name == _name) {
+                    global.templates[_t] = _exported[_e];
+                    _found = true;
+                    break;
+                }
+            }
+            if (!_found) array_push(global.templates, _exported[_e]);
+        }
+        show_debug_message("Merged " + string(array_length(_exported)) +
+            " workshop-exported templates");
     }
-    file_text_close(_f);
-    global.templates = json_parse(_s);
+
 	    // Normalize exports made before the floor-marker system existed
-    for (var _t = 0; _t < array_length(global.templates); _t++) {
-        if (!variable_struct_exists(global.templates[_t], "floor_l")) global.templates[_t].floor_l = 21;
-        if (!variable_struct_exists(global.templates[_t], "floor_r")) global.templates[_t].floor_r = 21;
+    for (var _t2 = 0; _t2 < array_length(global.templates); _t2++) {
+        if (!variable_struct_exists(global.templates[_t2], "floor_l")) global.templates[_t2].floor_l = 21;
+        if (!variable_struct_exists(global.templates[_t2], "floor_r")) global.templates[_t2].floor_r = 21;
     }
     show_debug_message("Loaded " + string(array_length(global.templates)) + " room templates");
 }
