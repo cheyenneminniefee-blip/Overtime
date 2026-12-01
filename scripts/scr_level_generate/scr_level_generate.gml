@@ -29,7 +29,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
             _grid[_i][_j] = {
                 active: false, role: "",
                 l: false, r: false, u: false, d: false,
-                tpl: noone
+                tpl: noone, fallback: false
             };
         }
     }
@@ -345,6 +345,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
                     [], -1, -1, 99);
                 if (array_length(_any) > 0) {
                     _scell.tpl = _any[irandom(array_length(_any) - 1)];
+                    _scell.fallback = true;
                     show_debug_message("FALLBACK: cell (" + string(_sx) + "," + string(_sy) +
                         ") mask '" + scr_gen_mask_string(
                         { l: _scell.l, r: _scell.r, u: _scell.u, d: _scell.d }) +
@@ -360,10 +361,13 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
             for (var _m = 0; _m < array_length(_scell.tpl.markers); _m++) {
                 var _mk = _scell.tpl.markers[_m];
                 var _wx = _sx * CHUNK_W_PX + _mk.tx * TILE_SIZE;
-                var _wy = _sy * CHUNK_H_PY + _mk.ty * TILE_SIZE;
+                var _wy = _sy * CHUNK_H_PX + _mk.ty * TILE_SIZE;   // was CHUNK_H_PY — undefined macro (typo), runtime error on first marker spawn
                 if (_mk.type == "entrance") {
                     // An entrance marker on a duplicated filler chunk would
-                    // spawn extra players — skip markers on fallback cells
+                    // spawn extra players — skip markers on fallback cells;
+                    // real entrance cells spawn the player here.
+                    if (_scell.fallback) continue;
+                    scr_gen_spawn_clear(_wx + 16, _wy + 16, obj_player);
                     continue;
                 }
                 switch (_mk.type) {

@@ -13,3 +13,15 @@ for (var _r = 0; _r < CHUNK_H; _r++) {
     }
 }
 draw_set_alpha(1);
+
+// Info overlay: which template you're on and how to move
+var _doors = _t.doors;
+var _dstr = (_doors.l ? "L" : "") + (_doors.r ? "R" : "") + (_doors.u ? "U" : "") + (_doors.d ? "D" : "");
+if (_dstr == "") _dstr = "none";
+draw_set_color(c_white);
+draw_text(8, 8,
+    "[" + string(tpl_index + 1) + "/" + string(array_length(global.templates)) + "] " + _t.name + "\n" +
+    "biome: " + _t.biome + " | doors: " + _dstr +
+    " | floor: " + string(_t.floor_l) + "->" + string(_t.floor_r) + "\n" +
+    "tags: " + json_stringify(_t.tags) + "\n" +
+    "left/right = browse | up/down = jump 10");
