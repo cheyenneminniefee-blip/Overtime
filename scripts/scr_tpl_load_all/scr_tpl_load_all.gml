@@ -21,6 +21,9 @@ function scr_tpl_load_all() {
     var _s = _read("templates.json");
     if (_s != "") {
         global.templates = json_parse(_s);
+        // Byte size in the log: if this is much smaller than the catalog in
+        // datafiles/, a stale save-area copy is shadowing the Included File.
+        show_debug_message("templates.json: " + string(string_length(_s)) + " bytes");
     } else {
         show_debug_message("scr_tpl_load_all: templates.json not found in Included Files");
     }
@@ -31,6 +34,7 @@ function scr_tpl_load_all() {
     var _ws = _read("templates_workshop.json");
     if (_ws != "") {
         var _exported = json_parse(_ws);
+        show_debug_message("templates_workshop.json: " + string(string_length(_ws)) + " bytes");
         for (var _e = 0; _e < array_length(_exported); _e++) {
             var _name = _exported[_e].name;
             var _found = false;
