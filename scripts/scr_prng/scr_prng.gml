@@ -8,6 +8,11 @@
 // so every intermediate is kept below 2^53 and the 32-bit multiply is split
 // into 16-bit halves (scr_prng_mul32) — the output stream matches the
 // reference implementation bit for bit.
+//
+// Sibling methods are called through the captured _p reference (_p.next(),
+// _p.unit()), never bare: GML resolves bare function calls against the scope
+// the anonymous function was created in (the calling instance), not the
+// struct — a bare next() inside unit() throws "obj_<caller>.next not set".
 
 function scr_prng_new(_seed) {
     var _p = { state: _seed & $FFFFFFFF };
@@ -19,13 +24,13 @@ function scr_prng_new(_seed) {
         return (_t ^ (_t >> 14)) & $FFFFFFFF;
     };
     _p.unit = function() {
-        return next() / 4294967296;              // [0, 1)
+        return _p.next() / 4294967296;              // [0, 1)
     };
     _p.int = function(_n) {
-        return floor(unit() * _n);               // 0 .. _n-1
+        return floor(_p.unit() * _n);               // 0 .. _n-1
     };
     _p.chance = function(_prob) {
-        return unit() < _prob;
+        return _p.unit() < _prob;
     };
     return _p;
 }
