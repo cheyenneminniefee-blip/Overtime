@@ -4,7 +4,9 @@
 // both on the surface. Inactive cells fill as rock below the ground line
 // and as earth columns above underground rooms (surface mesas).
 function scr_level_generate(_surface_biome, _main_len, _seed) {
-    random_set_seed(_seed);
+    // PRD §8.4 (RNG isolation): all generation draws come from an isolated
+    // struct PRNG re-seeded per level, never from the shared global stream.
+    global.gen_rng = scr_prng_new(_seed);
 
     var _gw = GEN_GRID_W;
     var _gh = GEN_GRID_H;
@@ -84,7 +86,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
                         var _eligible = (_y == GROUND_LINE - 1)
                                      && (_since_dive >= _min_surface_gap)
                                      && (_dips < _max_dips);
-                        if (_eligible && random(1) < _dive_chance) _wt = 100;
+                        if (_eligible && global.gen_rng.chance(_dive_chance)) _wt = 100;
                     } else {
                         _wt = _w_vert_surface;   // jog to a lower surface row
                     }
@@ -148,7 +150,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         // Weighted pick
         var _total = 0;
         for (var _w = 0; _w < array_length(_wts); _w++) _total += _wts[_w];
-        var _roll = random(_total);
+        var _roll = global.gen_rng.unit() * _total;
         var _pick = array_length(_cands) - 1;
         for (var _w2 = 0; _w2 < array_length(_wts); _w2++) {
             _roll -= _wts[_w2];
@@ -170,7 +172,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         if (_crossed_down) {
             _mode       = "under";
             _under_run  = 1;
-            _dip_target = 2 + irandom(2);   // 2-4 cave cells before surfacing
+            _dip_target = 2 + global.gen_rng.int(3);   // 2-4 cave cells before surfacing
             _dips++;
         } else if (_crossed_up) {
             _mode       = "surface";
@@ -191,9 +193,15 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
     // becomes a treasure CELLAR under the desert (a below-biome U room under
     // an above room's floor hole).
     for (var _b = 1; _b < array_length(_path) - 1; _b++) {
-        if (random(1) > 0.35) continue;
         var _bx = _path[_b][0];
         var _by = _path[_b][1];
+        // Branch only off surface cells. An underground parent already has its
+        // two path doors (in + out); a bonus door would force a below-biome
+        // LUD/RUD junction mask the catalog doesn't cover, and the cell would
+        // stamp as a hole. (Surface parents land on above-biome masks that
+        // all exist.) DOWN branches from row-3 cells stay cellars.
+        if (_by >= GROUND_LINE) continue;
+        if (!global.gen_rng.chance(0.35)) continue;
 
         var _bcands = [];
         for (var _k2 = 0; _k2 < 4; _k2++) {
@@ -206,7 +214,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         }
         if (array_length(_bcands) == 0) continue;
 
-        var _bpick  = irandom(array_length(_bcands) - 1);
+        var _bpick  = global.gen_rng.int(array_length(_bcands));
         var _bcellx = _bcands[_bpick][0];
         var _bcelly = _bcands[_bpick][1];
         scr_gen_connect(_grid, _bx, _by, _bcellx, _bcelly);
@@ -224,7 +232,11 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
 
         if (_cell.role == "entrance")      _tags = ["entrance"];
         else if (_cell.role == "exit")     _tags = ["exit"];
-        else if (_dc == 2 && !_was_connector && random(1) < 0.5) _tags = ["connector"];
+        // Vertical-door masks (LU/RU/LD/RD/UD) have no combat templates in the
+        // catalog — tagging them combat only forces a fallback assign. LR is
+        // the one mask with both kinds, so it keeps the random mix.
+        else if (_dc == 2 && ((_cell.u || _cell.d) ||
+                 (!_was_connector && global.gen_rng.chance(0.5)))) _tags = ["connector"];
         else                               _tags = ["combat"];
 
         // Constrain the inlet only if this cell's LEFT edge is connected.
@@ -344,7 +356,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
                     { l: _scell.l, r: _scell.r, u: _scell.u, d: _scell.d },
                     [], -1, -1, 99);
                 if (array_length(_any) > 0) {
-                    _scell.tpl = _any[irandom(array_length(_any) - 1)];
+                    _scell.tpl = _any[global.gen_rng.int(array_length(_any))];
                     _scell.fallback = true;
                     show_debug_message("FALLBACK: cell (" + string(_sx) + "," + string(_sy) +
                         ") mask '" + scr_gen_mask_string(
@@ -379,6 +391,16 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
                 }
             }
         }
+    }
+
+    // --- 7b. PLAYER GUARANTEE ---
+    // The player only spawns from an entrance marker on a successfully stamped
+    // cell. If the entrance cell had no template and no fallback, the level
+    // would generate with no player at all.
+    if (!instance_exists(obj_player)) {
+        scr_gen_spawn_clear(1 * CHUNK_W_PX + CHUNK_W * TILE_SIZE / 2,
+                            2 * CHUNK_H_PX + 21 * TILE_SIZE, obj_player);
+        show_debug_message("PLAYER FALLBACK: no entrance marker stamped — player spawned at the entrance cell (1,2).");
     }
 
     // --- 8. SUMMARY ---

@@ -2,6 +2,7 @@
 // _need_l/_need_r: edge heights required by already-assigned neighbors, or -1.
 // Fallback: exact height + tags → exact + no tags → ±2 seam (jumpable) → free
 // (picked only if the mask exists at NO height; the seam audit will flag it).
+// Pool picks use gen_rng (PRD §8.4) — deterministic per level seed.
 function scr_gen_assign(_biome, _cell, _tags_pref, _need_l, _need_r) {
     var _doors = { l: _cell.l, r: _cell.r, u: _cell.u, d: _cell.d };
     var _pool = scr_tpl_pool(_biome, _doors, _tags_pref, _need_l, _need_r, 0);
@@ -16,5 +17,5 @@ function scr_gen_assign(_biome, _cell, _tags_pref, _need_l, _need_r) {
             " — author one and re-export (F4).");
         return noone;
     }
-    return _pool[irandom(array_length(_pool) - 1)];
+    return _pool[global.gen_rng.int(array_length(_pool))];
 }
