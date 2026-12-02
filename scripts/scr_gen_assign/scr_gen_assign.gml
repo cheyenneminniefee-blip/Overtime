@@ -17,5 +17,5 @@ function scr_gen_assign(_biome, _cell, _tags_pref, _need_l, _need_r) {
             " — author one and re-export (F4).");
         return noone;
     }
-    return _pool[global.gen_rng.int(array_length(_pool))];
+    return _pool[scr_prng_int(global.gen_rng, array_length(_pool))];
 }

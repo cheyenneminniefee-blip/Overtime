@@ -86,7 +86,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
                         var _eligible = (_y == GROUND_LINE - 1)
                                      && (_since_dive >= _min_surface_gap)
                                      && (_dips < _max_dips);
-                        if (_eligible && global.gen_rng.chance(_dive_chance)) _wt = 100;
+                        if (_eligible && scr_prng_chance(global.gen_rng, _dive_chance)) _wt = 100;
                     } else {
                         _wt = _w_vert_surface;   // jog to a lower surface row
                     }
@@ -150,7 +150,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         // Weighted pick
         var _total = 0;
         for (var _w = 0; _w < array_length(_wts); _w++) _total += _wts[_w];
-        var _roll = global.gen_rng.unit() * _total;
+        var _roll = scr_prng_unit(global.gen_rng) * _total;
         var _pick = array_length(_cands) - 1;
         for (var _w2 = 0; _w2 < array_length(_wts); _w2++) {
             _roll -= _wts[_w2];
@@ -172,7 +172,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         if (_crossed_down) {
             _mode       = "under";
             _under_run  = 1;
-            _dip_target = 2 + global.gen_rng.int(3);   // 2-4 cave cells before surfacing
+            _dip_target = 2 + scr_prng_int(global.gen_rng, 3);   // 2-4 cave cells before surfacing
             _dips++;
         } else if (_crossed_up) {
             _mode       = "surface";
@@ -201,7 +201,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         // stamp as a hole. (Surface parents land on above-biome masks that
         // all exist.) DOWN branches from row-3 cells stay cellars.
         if (_by >= GROUND_LINE) continue;
-        if (!global.gen_rng.chance(0.35)) continue;
+        if (!scr_prng_chance(global.gen_rng, 0.35)) continue;
 
         var _bcands = [];
         for (var _k2 = 0; _k2 < 4; _k2++) {
@@ -214,7 +214,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         }
         if (array_length(_bcands) == 0) continue;
 
-        var _bpick  = global.gen_rng.int(array_length(_bcands));
+        var _bpick  = scr_prng_int(global.gen_rng, array_length(_bcands));
         var _bcellx = _bcands[_bpick][0];
         var _bcelly = _bcands[_bpick][1];
         scr_gen_connect(_grid, _bx, _by, _bcellx, _bcelly);
@@ -236,7 +236,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         // catalog — tagging them combat only forces a fallback assign. LR is
         // the one mask with both kinds, so it keeps the random mix.
         else if (_dc == 2 && ((_cell.u || _cell.d) ||
-                 (!_was_connector && global.gen_rng.chance(0.5)))) _tags = ["connector"];
+                 (!_was_connector && scr_prng_chance(global.gen_rng, 0.5)))) _tags = ["connector"];
         else                               _tags = ["combat"];
 
         // Constrain the inlet only if this cell's LEFT edge is connected.
@@ -356,7 +356,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
                     { l: _scell.l, r: _scell.r, u: _scell.u, d: _scell.d },
                     [], -1, -1, 99);
                 if (array_length(_any) > 0) {
-                    _scell.tpl = _any[global.gen_rng.int(array_length(_any))];
+                    _scell.tpl = _any[scr_prng_int(global.gen_rng, array_length(_any))];
                     _scell.fallback = true;
                     show_debug_message("FALLBACK: cell (" + string(_sx) + "," + string(_sy) +
                         ") mask '" + scr_gen_mask_string(
