@@ -5,11 +5,20 @@
 // fresh export on top of the committed catalog instead of hiding it.
 function scr_tpl_export_all() {
     var _list = [];
+    var _skipped = 0;
     with (obj_tpl_header) {
+        // "unnamed" is the obj_tpl_header Create default — a header that was
+        // never configured. Exporting it would merge a junk "unnamed" entry
+        // over a real catalog chunk (merge is by name), so refuse instead.
+        if (tpl_name == "unnamed" || string_length(tpl_name) == 0) { _skipped++; continue; }
         var _cx = floor(x / CHUNK_PITCH_W_PX);
         var _cy = floor(y / CHUNK_PITCH_H_PX);
         var _tpl = scr_tpl_export(_cx, _cy);
         if (_tpl != noone) array_push(_list, _tpl);
+    }
+    if (_skipped > 0) {
+        show_debug_message("scr_tpl_export_all: skipped " + string(_skipped) +
+            " header(s) with the default 'unnamed' name — set tpl_name on every obj_tpl_header before exporting.");
     }
 
     if (array_length(_list) == 0) {

@@ -37,6 +37,12 @@ function scr_tpl_load_all() {
         show_debug_message("templates_workshop.json: " + string(string_length(_ws)) + " bytes");
         for (var _e = 0; _e < array_length(_exported); _e++) {
             var _name = _exported[_e].name;
+            // Defense against junk exports: an "unnamed" entry (the header
+            // default) must never replace or join the catalog.
+            if (_name == "unnamed" || string_length(_name) == 0) {
+                show_debug_message("scr_tpl_load_all: ignored an 'unnamed' entry in templates_workshop.json.");
+                continue;
+            }
             var _found = false;
             for (var _t = 0; _t < array_length(global.templates); _t++) {
                 if (global.templates[_t].name == _name) {
