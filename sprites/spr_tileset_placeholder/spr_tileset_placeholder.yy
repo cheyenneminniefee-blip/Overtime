@@ -19,6 +19,7 @@
   "height":192,
   "HTile":false,
   "layers":[
+    {"$GMImageLayer":"","%Name":"4a638311-0e92-48a6-860c-7c7303658a2f","blendMode":0,"displayName":"Layer 1","isLocked":false,"name":"4a638311-0e92-48a6-860c-7c7303658a2f","opacity":100.0,"resourceType":"GMImageLayer","resourceVersion":"2.0","visible":true,},
     {"$GMImageLayer":"","%Name":"5717e903-b05f-47c1-a44c-b0b2597f729a","blendMode":0,"displayName":"default","isLocked":false,"name":"5717e903-b05f-47c1-a44c-b0b2597f729a","opacity":100.0,"resourceType":"GMImageLayer","resourceVersion":"2.0","visible":true,},
   ],
   "name":"spr_tileset_placeholder",
