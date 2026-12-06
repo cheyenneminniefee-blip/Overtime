@@ -26,8 +26,8 @@
   "nineSlice":null,
   "origin":0,
   "parent":{
-    "name":"Overtime",
-    "path":"Overtime.yyp",
+    "name":"MISC SPRITES",
+    "path":"folders/MISC SPRITES.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

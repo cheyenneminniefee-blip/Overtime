@@ -15,6 +15,7 @@
     {"$GMFolder":"","%Name":"enemy hitboxes","folderPath":"folders/enemy animations/enemy hitboxes.yy","name":"enemy hitboxes","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"enemy normals","folderPath":"folders/enemy animations/enemy normals.yy","name":"enemy normals","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"enemy scripts","folderPath":"folders/enemy scripts.yy","name":"enemy scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"MISC SPRITES","folderPath":"folders/MISC SPRITES.yy","name":"MISC SPRITES","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"level generation objects","folderPath":"folders/level generation objects.yy","name":"level generation objects","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"level generation scripts","folderPath":"folders/level generation scripts.yy","name":"level generation scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"player animations","folderPath":"folders/player animations.yy","name":"player animations","resourceType":"GMFolder","resourceVersion":"2.0",},
