@@ -1,18 +1,22 @@
-// Keyboard Input Gathering
-key_left = keyboard_check(vk_left) || keyboard_check(ord("A"));
-key_right = keyboard_check(vk_right) || keyboard_check(ord("D"));
-key_sprint = keyboard_check(vk_shift);
-key_jump = keyboard_check_pressed(vk_space);
-key_fire_down = keyboard_check(ord("S")) || keyboard_check(vk_down);
-key_shoot = mouse_check_button_pressed(mb_left);
-key_phase = keyboard_check_pressed(ord("E"));
-key_freeze = keyboard_check_pressed(ord("Q"));
-key_grenade = keyboard_check_pressed(ord("G"));   // PRD 4.3: Photon Grenade
-key_attack = mouse_check_button_pressed(mb_left);
-key_attack_held = mouse_check_button(mb_left);   // PRD 5.8 tap/hold contract: pressed vs still-down
-key_dodge = keyboard_check_pressed(vk_shift);   // PRD 5.5: the Shift press fires the dodge; holding continues into sprint
-key_block = mouse_check_button(mb_right);          // Checks if holding right-click
-key_block_pressed = mouse_check_button_pressed(mb_right); // Checks the initial click
+// --- Input layer (PRD 4.3 / 16: gamepad parity) ---
+// scr_input_tick merges keyboard + mouse AND gamepad into one set of action
+// flags; gameplay code below only ever reads these key_* variables.
+scr_input_tick();
+key_left   = global.inp_left;
+key_right  = global.inp_right;
+key_sprint = global.inp_dodge_held;        // shared dodge-sprint button: hold continues into sprint (PRD 5.5)
+key_jump   = global.inp_jump_pressed;
+key_fire_down = global.inp_down;           // aim modifiers (PRD 4.3: never jump)
+key_fire_up   = global.inp_up;
+key_shoot = global.inp_attack_pressed;
+key_phase = global.inp_phase_pressed;
+key_freeze = global.inp_freeze_pressed;
+key_grenade = global.inp_grenade_pressed;  // PRD 4.3: Photon Grenade
+key_attack = global.inp_attack_pressed;
+key_attack_held = global.inp_attack_held;  // PRD 5.8 tap/hold contract: pressed vs still-down
+key_dodge = global.inp_dodge_pressed;      // PRD 5.5: the press fires the dodge; holding continues into sprint
+key_block = global.inp_guard_held;         // Checks if holding guard
+key_block_pressed = global.inp_guard_pressed; // Checks the initial press
 
 // --- DEBUG HEAVY WEAPON SWAP (PRD 5.8: real swaps happen at the L6 armory
 // pedestals / checkpoint swap menus — these keybinds are for testing only,
@@ -355,7 +359,7 @@ if (key_attack) {
         } 
         // 2. HIGH PRIORITY AIR CHECKS (If not sprinting)
         else if (!grounded) {
-            if (keyboard_check(ord("S")) || keyboard_check(vk_down)) {
+            if (key_fire_down) {
                 if (attack_cooldown <= 0) {
                     state = player_states.down_attack;
                     image_index = 0;
@@ -363,7 +367,7 @@ if (key_attack) {
                     buffer_lockout_timer = 2;
                 }
             }
-            else if (keyboard_check(ord("W")) || keyboard_check(vk_up)) {
+            else if (key_fire_up) {
                 if (attack_cooldown <= 0) {
                     state = player_states.up_attack;
                     image_index = 0;
@@ -382,7 +386,7 @@ if (key_attack) {
         }
         else {
             // 0. Grounded Up Attack
-            if (keyboard_check(ord("W")) || keyboard_check(vk_up)) {
+            if (key_fire_up) {
                 if (attack_cooldown <= 0) {
                     state = player_states.up_attack;
                     image_index = 0;

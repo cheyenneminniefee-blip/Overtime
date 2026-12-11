@@ -1,5 +1,5 @@
 Overtime — Project Requirements Document (PRD)
-Version: 3.3 · Engine: GameMaker Studio 2 (GML) · Platform: PC (Windows) first, Steam Deck verification target · Status: In development — M0 vertical slice complete
+Version: 3.4 · Engine: GameMaker Studio 2 (GML) · Platform: PC (Windows) first, Steam Deck verification target · Status: In development — M0 vertical slice complete
 This document describes the current design only. All decision history — change entries C1–C109, the review and owner-directive coverage maps — lives in CHANGELOG_Overtime.md. Readers never apply deltas: what is written here is what is built. Open items are collected in §18 (R21 tracks the unset floor-hitbox constants that the traversal bands depend on).
 
 1. Executive Summary & Game Overview
