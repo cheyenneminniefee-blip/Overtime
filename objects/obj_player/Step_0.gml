@@ -88,6 +88,7 @@ if (place_meeting(x, y + 1, obj_solid)) && (key_jump) &&
    (state != player_states.heavy_attack) {   // PRD 5.8: locked in — inputs ignored
     
     vspd = jump_spd;
+    scr_input_consume("jump");   // PRD 4.3: the buffered press is spent
     hspd = clamp(hspd, -sprint_spd, sprint_spd);   // Takeoff clamp: a jump out of a burst is a sprint-jump, never a rocket (PRD 5.5)
     draw_xscale = 0.7;
     draw_yscale = 1.3;
@@ -97,10 +98,16 @@ if (place_meeting(x, y + 1, obj_solid)) && (key_jump) &&
 }
 
 // Time Freeze: the time-domain manager owns duration, cooldown, and state
-if (key_freeze) scr_time_freeze_request();
+if (key_freeze) {
+    scr_time_freeze_request();      // false = fizzle; either way the press was answered
+    scr_input_consume("freeze");    // PRD 4.3
+}
 
 // Photon Grenade: instant throw, a free action from any state (PRD 5.7)
-if (key_grenade) scr_player_throw_grenade();
+if (key_grenade) {
+    scr_player_throw_grenade();
+    scr_input_consume("grenade");   // PRD 4.3
+}
 
 // Overtime Core State Machine
 if (hp <= 0) && (!is_overtime) {
@@ -265,6 +272,7 @@ if (key_dodge) && (dodge_cooldown <= 0) && (stamina >= 20) {
         if (_on_ground || !dodge_air_used) {
             state = player_states.dodge;
             image_index = 0;
+            scr_input_consume("dodge");   // PRD 4.3: the buffered press is spent
 
             // Start timers and pay the dodge cost (PRD 5.6)
             dodge_timer = dodge_duration;
@@ -295,6 +303,7 @@ if (key_block_pressed) {
     if (state == player_states.idle) || (state == player_states.walk) || (state == player_states.sprint) || (state == player_states.jump) {
 state = player_states.block;
 image_index = 0;
+scr_input_consume("guard");   // PRD 4.3: the buffered press is spent
 parry_timer = parry_window;   // NEW — perfect parry window opens NOW
 flash_timer = flash_duration; 
         
@@ -356,6 +365,7 @@ if (key_attack) {
             image_index = 0;
             attack_buffered = false; 
             buffer_lockout_timer = 2;
+            scr_input_consume("attack");   // PRD 4.3: the press is spent
         } 
         // 2. HIGH PRIORITY AIR CHECKS (If not sprinting)
         else if (!grounded) {
@@ -365,6 +375,7 @@ if (key_attack) {
                     image_index = 0;
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
+                    scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }
             }
             else if (key_fire_up) {
@@ -373,6 +384,7 @@ if (key_attack) {
                     image_index = 0;
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
+                    scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }
             }
             else {
@@ -381,6 +393,7 @@ if (key_attack) {
                     image_index = 0;
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
+                    scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }
             }
         }
@@ -392,6 +405,7 @@ if (key_attack) {
                     image_index = 0;
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
+                    scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }
             }
             // 1. Check if sprinting to execute Phase Slash
@@ -402,6 +416,7 @@ if (key_attack) {
                 image_index = 0;
                 attack_buffered = false; 
                 buffer_lockout_timer = 2;
+                scr_input_consume("attack");   // PRD 4.3: the press is spent
             } 
             // 2. Grounded Standing Combo
             else if (hspd == 0) {
@@ -417,7 +432,8 @@ if (key_attack) {
                         state = player_states.idle_attack_1;
                     }
                     image_index = 0;
-                    buffer_lockout_timer = 2; 
+                    buffer_lockout_timer = 2;
+                    scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }
             }
             // 3. Grounded Moving Combo
@@ -434,6 +450,7 @@ if (key_attack) {
                     }
                     image_index = 0;
                     buffer_lockout_timer = 2;
+                    scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }
             }
         } // End Grounded Checks

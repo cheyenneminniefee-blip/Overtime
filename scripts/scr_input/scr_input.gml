@@ -16,17 +16,40 @@
 //   Grenade         G                  B       (gp_face2)
 //   Weapon swap 1-4 (debug)             — keyboard-only dev keys
 //
-// Scope note: this layer is device mapping ONLY. The PRD §4.3 pressed-buffers
-// (a press landing between samples registered on the next frame) are a
-// gameplay-input change and land with the M1b input rework, not here.
+// Pressed-buffer (PRD §4.3): every pressed action is held in a 4 f buffer —
+// a press stays live for 4 frames (the landing frame + 3) and is consumed by
+// gameplay at the point of use via scr_input_consume(). A press that cannot
+// be acted on yet (cooldown, wrong state) is therefore never eaten; it fires
+// as soon as the action becomes possible, or expires after 4 f. The buffer
+// also yields the PRD's heavy-commitment rule for free: a commitment lasts
+// far longer than 4 f, so presses during one expire — except presses in the
+// final 4 frames of recovery, which carry over into the next action.
+//   NOT buffered here: the sword-combo chain buffer (attack_buffered in the
+//   scr_player_*_attack scripts) and the jump buffer target (0.12 s / 7 f,
+//   Appendix A.1) are gameplay-side feel buffers on top of this layer.
 //
 // Triggers are axes in GML, so LT/RT edges are tracked manually via
 // prev-frame globals initialized on first tick.
 
 #macro INPUT_DEADZONE           0.25
 #macro INPUT_TRIGGER_THRESHOLD  0.40
+#macro INPUT_BUFFER_FRAMES      4
 
 function scr_input_tick() {
+    // --- buffer state (init once) ---
+    if (!variable_global_exists("inp_buffers")) {
+        global.inp_buffers = {
+            jump    : 0,
+            attack  : 0,
+            guard   : 0,
+            dodge   : 0,
+            phase   : 0,
+            freeze  : 0,
+            grenade : 0
+        };
+    }
+    var _buf = global.inp_buffers;
+
     var _pad = 0;
     var _has_pad = gamepad_is_connected(_pad);
 
@@ -69,15 +92,55 @@ function scr_input_tick() {
     global.inp_pad_lt_prev = _lt_held;
     global.inp_pad_rt_prev = _rt_held;
 
-    // --- action flags (keyboard keeps its shipped bindings) ---
-    global.inp_jump_pressed     = keyboard_check_pressed(vk_space)        || _jump;
-    global.inp_attack_pressed   = mouse_check_button_pressed(mb_left)     || _attack;
+    // --- register presses into the 4 f buffers (keyboard keeps its shipped bindings) ---
+    if (keyboard_check_pressed(vk_space)                    || _jump)       _buf.jump    = INPUT_BUFFER_FRAMES;
+    if (mouse_check_button_pressed(mb_left)                 || _attack)     _buf.attack  = INPUT_BUFFER_FRAMES;
+    if (mouse_check_button_pressed(mb_right)                || _guard)      _buf.guard   = INPUT_BUFFER_FRAMES;
+    if (keyboard_check_pressed(vk_shift)                    || _lt_pressed) _buf.dodge   = INPUT_BUFFER_FRAMES;
+    if (keyboard_check_pressed(ord("Q"))                    || _rt_pressed) _buf.phase   = INPUT_BUFFER_FRAMES;  // PRD §4.3: Phase Slash
+    if (keyboard_check_pressed(ord("E"))                    || _rb)         _buf.freeze  = INPUT_BUFFER_FRAMES;  // PRD §4.3: Time Freeze
+    if (keyboard_check_pressed(ord("G"))                    || _nade)       _buf.grenade = INPUT_BUFFER_FRAMES;
+
+    // --- pressed flags: live while the buffer holds a press ---
+    global.inp_jump_pressed     = _buf.jump    > 0;
+    global.inp_attack_pressed   = _buf.attack  > 0;
+    global.inp_guard_pressed    = _buf.guard   > 0;
+    global.inp_dodge_pressed    = _buf.dodge   > 0;
+    global.inp_phase_pressed    = _buf.phase   > 0;
+    global.inp_freeze_pressed   = _buf.freeze  > 0;
+    global.inp_grenade_pressed  = _buf.grenade > 0;
+
+    // --- held flags (no buffer — held is continuous) ---
     global.inp_attack_held      = mouse_check_button(mb_left)             || _attackH;
-    global.inp_guard_pressed    = mouse_check_button_pressed(mb_right)    || _guard;
     global.inp_guard_held       = mouse_check_button(mb_right)            || _guardH;
-    global.inp_dodge_pressed    = keyboard_check_pressed(vk_shift)        || _lt_pressed;  // shared dodge-sprint press
-    global.inp_dodge_held       = keyboard_check(vk_shift)                || _lt_held;     // hold continues into sprint
-    global.inp_phase_pressed    = keyboard_check_pressed(ord("Q"))        || _rt_pressed;  // PRD §4.3: Phase Slash
-    global.inp_freeze_pressed   = keyboard_check_pressed(ord("E"))        || _rb;          // PRD §4.3: Time Freeze
-    global.inp_grenade_pressed  = keyboard_check_pressed(ord("G"))        || _nade;
+    global.inp_dodge_held       = keyboard_check(vk_shift)                || _lt_held;   // hold continues into sprint
+
+    // --- age the buffers: a fresh press lives this frame + 3 more ---
+    if (_buf.jump    > 0) _buf.jump    -= 1;
+    if (_buf.attack  > 0) _buf.attack  -= 1;
+    if (_buf.guard   > 0) _buf.guard   -= 1;
+    if (_buf.dodge   > 0) _buf.dodge   -= 1;
+    if (_buf.phase   > 0) _buf.phase   -= 1;
+    if (_buf.freeze  > 0) _buf.freeze  -= 1;
+    if (_buf.grenade > 0) _buf.grenade -= 1;
+}
+
+/// scr_input_consume(_action) — consume a buffered press at the point of use.
+// Call this when gameplay acts on a pressed flag (e.g. the jump fires, the
+// swing starts). The flag goes false immediately, so the same press can never
+// fire the action twice inside its 4 f window. Actions that could not run
+// (cooldown, wrong state) simply don't consume — the press stays live until
+// the action becomes possible or the buffer expires.
+function scr_input_consume(_action) {
+    if (!variable_global_exists("inp_buffers")) exit;
+    var _buf = global.inp_buffers;
+    switch (_action) {
+        case "jump":    _buf.jump    = 0; global.inp_jump_pressed    = false; break;
+        case "attack":  _buf.attack  = 0; global.inp_attack_pressed  = false; break;
+        case "guard":   _buf.guard   = 0; global.inp_guard_pressed   = false; break;
+        case "dodge":   _buf.dodge   = 0; global.inp_dodge_pressed   = false; break;
+        case "phase":   _buf.phase   = 0; global.inp_phase_pressed   = false; break;
+        case "freeze":  _buf.freeze  = 0; global.inp_freeze_pressed  = false; break;
+        case "grenade": _buf.grenade = 0; global.inp_grenade_pressed = false; break;
+    }
 }
