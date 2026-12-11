@@ -115,9 +115,9 @@ Implemented
 obj_enemy_parent framework (poise, ambush, parry-stun, hit-flash shader)
 Implemented
 §7.1; Step bodies migrate to on_step() in M1a; enemy heavy attacks added in M1c
-Bestiary variants: Standard Cyborg, Ranger, Grenadier, Heavy
+Bestiary variants: Standard Cyborg, Ranger, Grenadier, Shield Cyborg
 Implemented
-§7.2; the Standard Cyborg's heavy attack (unblockable, anti-turtle trigger) lands in M1c
+§7.2; the Standard Cyborg's heavy attack (unblockable, anti-turtle trigger) and the Shield Cyborg's shield + turn-lockout behaviors land in M1c
 obj_boss_parent framework + Traefin
 Implemented
 §10.0-§10.1; animation-clock and frame-alignment audit for 20 fps boss anims in M1a
@@ -412,7 +412,7 @@ Dodge speed
 Dodge i-frames
 The full 12 f duration — dodging is how unblockable heavy attacks are answered (§7.2, AC28)
 Pass-through
-During the dodge the player ignores enemy body collision — the roll passes through any enemy, landing behind it. Terrain collision is unchanged. At dodge end, a player overlapping an enemy body is ejected along the travel direction to the nearest free position (up to 32 px); if terrain blocks that side, the ejection goes to the other side. Overlap never deals contact damage during the ejection frame
+During the dodge the player ignores enemy body collision — the roll passes through any enemy, including a Shield Cyborg's shield wall, landing behind it. Terrain collision is unchanged. At dodge end, a player overlapping an enemy body is ejected along the travel direction to the nearest free position (up to 32 px); if terrain blocks that side, the ejection goes to the other side. Overlap never deals contact damage during the ejection frame
 Stamina cost
 20 (§5.6), charged on every dodge, including a sprint-start dodge. A dodge below 20 stamina is not fired (see Sprint start)
 Cooldown
@@ -507,7 +507,7 @@ Before the armory (loadout.heavy_weapon == WEAPON.NONE): holding does nothing be
 Common rules (the cost of the damage):
 Locked in: from the first wind-up frame through the end of recovery the player is rooted (hsp forced to 0) and every input is ignored — dodge, guard, jump, movement, sword taps, and the attack button itself. Inputs are not buffered, except presses in the final 4 frames of recovery (§4.3). Because nothing can cancel or interrupt it, the locked-in time is exactly wind-up + swing/recovery.
 Ground-only; horizontal, in the facing direction; no 4-way use.
-All strikes are type MELEE; they deal multiplied poise damage.
+All strikes are type MELEE (blocked by the Shield Cyborg's shield, §6.2 — dodge pass-through, grenades, and Phase Slash are the shield answers); they deal multiplied poise damage.
 The chain deals sword 18 + the heavy's damage — the swing that opens the commitment is a real hit (balance flag R16: if the chain overperforms in playtests, tuning.json folds the opening swing's damage into the heavy rather than re-spec'ing the input).
 Hit shape and reach come from the weapon's animation. Hitbox rectangles are authored per sprite frame (§11.3) and are not specified in tiles here. Hit caps are gameplay rules: the greatsword hits every target in its arc, the spear pierces up to 2 targets, the mace's overhead strikes its target and spawns a damage-free ground wave.
 The three weapons (frame counts are 60 fps integers and whole sprite frames; seconds in parentheses). Speed order is greatsword, then spear, then mace; the mace is the heaviest:
@@ -553,7 +553,7 @@ Fastest heavy; best damage for its speed
 Reach and pierce
 Slowest and heaviest; best raw damage; stun wave
 
-Mace shockwave (stun only). The ground wave deals no damage. It stuns every non-boss enemy inside the wave's authored hitbox — the primary target included — for 1.0 s (60 f), followed by 3.0 s (180 f) of stun immunity for that enemy, so a 96 f mace cycle can never stun-lock a target. Bosses are immune. An enemy in the middle of a heavy attack is unaffected (heavy attacks cannot be interrupted, §6.4) and does not start the immunity timer. It never affects the player.
+Mace shockwave (stun only). The ground wave deals no damage. It stuns every non-boss enemy inside the wave's authored hitbox — the primary target included — for 1.0 s (60 f), followed by 3.0 s (180 f) of stun immunity for that enemy, so a 96 f mace cycle can never stun-lock a target. Bosses are immune. An enemy in the middle of a heavy attack is unaffected (heavy attacks cannot be interrupted, §6.4) and does not start the immunity timer. The wave inherits the strike's MELEE type: a Shield Cyborg's raised frontal shield blocks it (no stun). It never affects the player.
 Heavy-vs-sword comparison. Sustained damage over the full cycle (hits counted at their landing frame):
 Technique
 Damage per cycle
@@ -597,7 +597,7 @@ Sword taps
 Greatsword
 Spear
 Mace
-48 f inclusive (0.8 s)
+48 f inclusive (0.8 s — the Shield Cyborg's shield-down window)
 36
 58
 53
@@ -632,46 +632,58 @@ scr_hitbox(x, y, w, h, {
     team:     TEAM.ENEMY,
     lifetime: 12
 });
-Fields: damage, type (enum DMG), team (enum TEAM: PLAYER / ENEMY / BOSS / NEUTRAL), kb_x / kb_y, pierces_shield, bind or lifetime, optional on_hit callback, optional effect (the STUN type applies a stun instead of damage). The hitbox resolves target eligibility from the friendly-fire matrix (§6.3) and guard rules (§6.2). A frozen target (§5.2) takes the incoming damage multiplied by frozen_damage_mult (0.5) and receives no poise damage, stun, or knockback.
-6.2 Damage types
+Fields: damage, type (enum DMG), team (enum TEAM: PLAYER / ENEMY / BOSS / NEUTRAL), kb_x / kb_y, pierces_shield, bind or lifetime, optional on_hit callback, optional effect (the STUN type applies a stun instead of damage). The hitbox resolves target eligibility from the friendly-fire matrix (§6.3) and guard and shield rules (§6.2). A frozen target (§5.2) takes the incoming damage multiplied by frozen_damage_mult (0.5) and receives no poise damage, stun, or knockback.
+6.2 Damage types & shield rules
 Type
 Sources
+Blocked by Shield Cyborg frontal shield?
 Blockable by player guard?
 MELEE
 Hard Light Sword, heavy weapons, enemy slashes
+Yes — the shield's actual job
 Yes (parryable)
 ION (enemy-only)
 Ranger bolts, Traefin/Mandaxx shots
+— (n/a: an enemy-only type never strikes an enemy)
 Yes (parryable, reflects)
 BONE (enemy-only)
 Reaper bone toss, crossbones
+— (n/a: enemy-only)
 Yes (parryable)
 EXPLOSIVE
 Photon Grenades, Modal spew
+No — bypasses
 No
 PHASE
 Phase Slash
+No — bypasses
 No
 LASER
 Modal Laser Beam, Dual Laser Sweep
+No — bypasses
 No — dodge-only
 SHOCKWAVE
 stomps, slams
+Yes
 Guard-break (negated + stagger + guard drops)
 HEAVY
 Enemy heavy attacks, boss charge kicks
+Yes
 No — full damage through guard; must be dodged (§5.5)
 HARPOON
 Reaper Scythe Harpoon
+No — bypasses
 No — dodge-only (grab)
 PUNCH
 post-harpoon punch
+No
 No (player is grabbed)
 STUN (player-owned)
 Mace shockwave (zero damage, applies a stun, §5.8)
+Yes — blocked like its MELEE strike (no stun)
 n/a
 
-Melee heavies are unblockable and must be dodged; boss kicks hit through guard.
+The Shield Cyborg's behavior falls out of this table instead of being special-cased per enemy: the frontal shield absorbs 100% of MELEE (sword and heavy weapons alike) and the mace's STUN wave; EXPLOSIVE and PHASE bypass it; the intended melee answer is the dodge's pass-through — roll through the shield to its rear (§5.5). Melee heavies are unblockable and must be dodged; boss kicks hit through guard.
 6.3 Friendly-fire matrix (data, not code)
 Source hits:
 Player
@@ -738,50 +750,62 @@ Melee-reachability placement rule (generator, §8.4): the player has no ranged o
 Standard Cyborg
 Ranger
 Grenadier
+Shield Cyborg
 Role
 Basic melee
 Ranged kiter
 Fire support
+Shield tank
 HP
 60
 45
 70
+140
 Poise
 40
 30
 45
+80
 Move speed
 140 px/s
 110 px/s
 100 px/s
+80 px/s
 Attack (damage)
 Slash, 15
 Ion bolt, 10
 Grenade, 30
+Shield bash, 20
 Heavy attack
 Overhead, 25 — HEAVY, unblockable
 —
 —
+Crushing slam, 30 — HEAVY, unblockable
 Heavy wind-up
 0.8 s (48 f), double-flash
 —
 —
+0.9 s (54 f), double-flash
 Preferred range
 melee (48 px)
 240-420 px
 200-380 px lob
+melee (56 px)
 Telegraph (normal)
 0.5 s
 0.6 s
 0.7 s
+0.8 s
 Attack cooldown
 1.2 s
 2.0 s
 4.0 s
+2.5 s
 Special
 —
 strafes to keep distance
 friendly fire (§6.3); 25% grenade drop
+frontal shield blocks MELEE and the mace's STUN wave (§6.2); 0.8 s vulnerable window while attacking; turn lockout (below)
 
 Behavioral notes:
 Standard Cyborg: closes distance directly; the tutorial enemy for telegraph-then-punish. Its heavy overhead is the dodge tutorial (§8.1, L3).
@@ -789,6 +813,7 @@ Heavy attacks are uninterruptible. From the first telegraph frame of an enemy he
 Heavy-attack trigger (anti-turtle): melee variants use their heavy attack when the player has blocked (non-parry) their last 2 attacks, or after the player stays in melee range for 3 s — holding guard is answered, not ignored. Parries do not increment the trigger: a parry already stuns the attacker 2.0 s and resets its aggression timer; counting parries would punish exactly the skill the system exists to reward (§5.4).
 Ranger: fires linear ion bolts; backpedals when the player closes inside 240 px. Placement obeys the melee-reachability rule (§7.1).
 Grenadier: lobs physics grenades; its friendly fire is a player exploit vector (bait throws into other enemies). Same placement rule.
+Shield Cyborg: advances behind a frontal shield that absorbs 100% of MELEE damage; lowers the shield to attack (0.8 s vulnerability); EXPLOSIVE and PHASE bypass (§6.2). The dodge's pass-through rolls straight through the shield to its rear (§5.5). Turn lockout: the Shield Cyborg cannot change facing during TELEGRAPH, ATTACK, or RECOVER, and in ALERT / CHASE it needs 0.5 s (30 f) to turn through 180°. A player who rolls through it therefore lands behind a shield that is facing the wrong way for at least that long.
 
 8. World Structure & Progression
 8.1 Campaign & level list
@@ -812,7 +837,7 @@ Sprint + air dodge gaps at 12 tiles (set-piece chunk, §8.4); Grenadier intro; P
 L3
 The Buried Highway
 Desert (underground band)
-The unblockable heavy-attack dodge lesson — the Standard Cyborg's heavy overhead (set-piece chunk); underground dips
+Shield Cyborg intro + the unblockable heavy-attack dodge lesson — the Standard Cyborg's heavy overhead and the shield rule (set-piece chunk); underground dips
 L4
 Mesa Verge
 Desert
@@ -946,7 +971,7 @@ Teaches the dodge-launched sprint-jump — the gap is authored at a flat 12 tile
 L3
 main-path chunk 3
 sp_heavy_intro (flat arena + a guaranteed Standard Cyborg in melee range)
-Teaches the unblockable-heavy dodge lesson (its heavy overhead must be dodged, never blocked)
+Teaches the shield rule and the unblockable-heavy dodge lesson (the heavy overhead must be dodged, never blocked; the shield must be rolled through)
 L6
 entry chunk
 sp_armory_phase
@@ -1591,7 +1616,7 @@ M1b — Player mechanics
 Stamina + energy systems (§5.6); dodge-launched sprint, ground + air dodge, pass-through with ejection, vertical-momentum cancel, horizontal momentum clamps, no coyote after a ledge dodge (§5.5) + after-images; guard rework — rooted guard, attack-cancel / guard-cancel / cancel-raise rules, and 8 f parry retune (§5.4); hold-to-heavy input chain with a debug weapon, including the no-abort and uninterruptible rules (§5.8 contract); gamepad parity for every action and menu (AC42); Phase Slash stop-at-first-solid mechanics (§5.3, debug-unlocked); Overtime State; run struct + save/load (seeds, bosses_defeated, Overtime persistence, game_save_id path — level-end save, §4.4); time-domain manager + freeze gate groundwork
 ACs 4, 6, 7, 8, 13, 25, 26, 29, 30, 32, 33, 38, 40, 42 passing
 M1c — Act 1 content
-16 workshop slots filled (incl. all set-piece chunks, tagged needs_boost / needs_sprint_dodge / needs_phase, dead tiles excluded); 4 desert levels generated + tuned; Photon Grenade (L2 unlock); enemy heavy attacks (the Standard Cyborg's overhead; anti-turtle trigger counting blocks only); heavy weapons x3 + armory choice + the mace stun + uninterruptible enemy heavy attacks (AC43); stand-in Reaper (Traefin reskinned via obj_boss_parent) wiring the full Afterlife loop T1-T13; HUD (stamina + energy meters, energy bar hidden until first energy unlock + debug kit-unlock toggle for playtests); traversal validator with simulation-derived bands + recovery platforms + placement rules
+16 workshop slots filled (incl. all set-piece chunks, tagged needs_boost / needs_sprint_dodge / needs_phase, dead tiles excluded); 4 desert levels generated + tuned; Photon Grenade (L2 unlock); enemy heavy attacks (Standard + Shield Cyborg; anti-turtle trigger counting blocks only) and the Shield turn lockout; heavy weapons x3 + armory choice + the mace stun + uninterruptible enemy heavy attacks (AC43); stand-in Reaper (Traefin reskinned via obj_boss_parent) wiring the full Afterlife loop T1-T13; HUD (stamina + energy meters, energy bar hidden until first energy unlock + debug kit-unlock toggle for playtests); traversal validator with simulation-derived bands + recovery platforms + placement rules
 ACs 5, 9, 10, 12, 20, 21, 28, 37, 39, 41, 43 passing; R10 gate: 5+ external testers complete the Afterlife loop (2-attempt block + regression) and the exit interview says the stakes were understood, not random
 M2 — Act 2
 Carrier biome + tileset (proves the schema swap); Mandaxx; Time Freeze (gate + budgets, full-meter rule) — the energy economy goes live here (Phase Slash at L6, Freeze at L7; the hidden energy bar becomes visible); Reaper D3 + real Phase 1 kit replacing the stand-in; KB/M rebinding
@@ -1727,7 +1752,7 @@ M2
 Time Freeze activates only when energy is exactly 100 and drains it to 0; an activation attempt at partial energy is rejected with fizzle; a Phase Slash at 60 energy measurably delays Freeze availability until the meter re-banks to 100
 AC28
 M1c
-Dodging through the Standard Cyborg's 0.8 s heavy attack with correct timing deals 0 damage; standing ground and guarding it deals full damage through the guard
+Dodging through the Standard Cyborg's 0.8 s heavy attack with correct timing deals 0 damage; standing ground and guarding it deals full damage through the guard; a sword hit on the Shield Cyborg's raised shield deals 0 damage; a grenade and a Phase Slash from the front deal full damage; a dodge rolls through the shield to its rear
 AC29
 M1b
 Holding the attack button past the 18 f threshold (0.30 s) starts a heavy commitment that nothing can end early — greatsword 48 f / spear 60 f / mace 78 f of locked-in time (press-to-strike 42 / 48 / 60 f): hsp forced to 0, every input ignored (dodge, guard, jump, movement, taps, and releasing the attack button), ground-only; a tap (release inside 18 f) never triggers a heavy; damage taken during the commitment is applied but causes no flinch, cancel, or knockback
@@ -1760,13 +1785,13 @@ M1b
 Guard rules: (a) an attack press while guard is held (including during a parry stun) cancels guard and starts the swing, and holding guard afterwards does not re-raise it; (b) a guard press cancels a sword swing only during recovery (f7-f12), never during startup or active; (c) a cancel-raised guard blocks from its first frame but never parries, while a guard raised from neutral does; (d) guard presses during a heavy commitment do nothing and are not buffered, except presses in the final 4 f of recovery
 AC39
 M1c
-Dodge pass-through: a dodge ending inside an enemy body ejects the player along the travel direction to its far side, with no contact damage during the ejection frame
+Dodge pass-through and Shield turn lockout: a dodge ending inside an enemy body (including a Shield Cyborg behind its shield) ejects the player to its far side, with no contact damage during the ejection frame; after a roll-through the Shield Cyborg's facing does not change during TELEGRAPH, ATTACK, or RECOVER, and it needs 30 f to turn 180° in ALERT / CHASE
 AC40
 M1b
 Ledge dodge: leaving the ground during a dodge grants no coyote time; a jump press during the carry or fall is buffered and consumed on landing, never accepted in the air; gravity resumes on the first unsupported frame; the air dodge is not consumed; the resulting reach never exceeds the dodge-ledge chain limit asserted in Appendix B
 AC41
 M1c
-Mace shockwave: deals 0 damage; stuns every non-boss enemy inside the wave's authored hitbox, the primary target included, for 1.0 s, followed by 3.0 s of stun immunity; bosses and enemies mid-heavy-attack are unaffected (and do not start the immunity timer); a 96 f mace cycle cannot stun-lock any enemy
+Mace shockwave: deals 0 damage; stuns every non-boss enemy inside the wave's authored hitbox, the primary target included, for 1.0 s, followed by 3.0 s of stun immunity; bosses and enemies mid-heavy-attack are unaffected (and do not start the immunity timer); a Shield Cyborg's raised frontal shield blocks it; a 96 f mace cycle cannot stun-lock any enemy
 AC42
 M1b
 Gamepad parity: every gameplay action and every menu that exists at the milestone is reachable and operable with a gamepad alone, using the default bindings (Move stick/D-pad, Jump A, Sword X, Heavy X held, Guard Y, Dodge/Sprint LT, Phase Slash RT, Time Freeze RB, Grenade B, Pause Start); no screen requires a keyboard or mouse; re-verified on the complete UI in M4
@@ -1875,7 +1900,7 @@ Platform specifics stay behind thin wrappers (input, save, pause/suspend); gamep
 
 
 19. Appendix A — Numbers (living baseline)
-Target state: GENERATED from tuning.json — do not edit by hand once the M1a generator lands. Until then this appendix is hand-maintained; on any disagreement the data file wins and this table gets updated. Intent and rules live in the body; this is the number dump. All frame counts at 60 fps; combat windows are also whole sprite frames (1 sprite frame = 6 logic frames; boss windows even boss-frame counts).
+Target state: GENERATED from tuning.json — do not edit by hand once the M1a generator lands. Until then this appendix is hand-maintained; on any disagreement the data file wins and this table gets updated. Intent and rules live in the body; this is the number dump. All frame counts at 60 fps; combat windows are also whole sprite frames (1 sprite frame = 6 logic frames; boss windows even boss-frame counts). Frame counts are production targets aligned to the shipped animations and are expected to be retuned as final animation timing locks during production — the seconds values are canonical and the frame counts follow them.
 A.1 Player — physics (60 fps)
 Walk 240 px/s; sprint 330 px/s; dodge 480 px/s for 0.20 s (12 f = 2 sprite frames), fired on the press frame, ground or air — an air dodge cancels all vertical momentum (vsp set to 0, gravity suspended for the burst, the fall resumes from vsp = 0 with nothing restored), one air dodge per airtime; a ground dodge that leaves the ground resumes gravity on the first unsupported frame and grants no coyote; dodge cooldown 0.5 s anchored to dodge end; jump takeoff hsp clamp 330 px/s; dodge exit hsp clamp 330 px/s; accel 1800/1200 px/s²; friction 2200 px/s²; jump -560 px/s; gravity 1600 rising / 2000 falling; apex about 98 px (3 tiles); max fall 900 px/s; jump cut -200; coyote 0.10 s (6 f); jump buffer 0.12 s (7 f); attack buffer 0.07 s (4 f); i-frames 1.0 s (60 f); parry window 0.13 s (8 f); dodge i-frames 12 f; hitstop 4 f; frozen_damage_mult 0.5. Guard: no movement and no jumping while held. Floor hitbox: floor_w 24 px, floor_overlap 1 px (illustrative baseline, R21), floor bonus b = floor_w − 2 × floor_overlap = 22 px.
 Derived reach (origin displacement; effective = + coyote + floor bonus; dodge chains at their best timing; the honest envelope): walk-jump 159 / 183 / 205 px (crosses 6 tiles); sprint-jump 219 / 252 / 274 (8); walk-jump + air dodge 290 / 314 / 336 (10); sprint-jump + air dodge 358 / 391 / 413 (12); walk-jump + air dodge + Phase Slash 450 / 474 / 496 (15); sprint-jump + air dodge + Phase Slash 518 / 551 / 573 (17). A clamped dodge-jump equals a sprint-jump; a ledge dodge is a dash and fall with no reach chain.
@@ -1925,11 +1950,11 @@ Mace
 3x
 animation-authored; overhead + damage-free stun wave
 
-Mace shockwave: 0 damage; stuns non-boss enemies inside the wave's authored hitbox (primary included) for 1.0 s (60 f), then 3.0 s (180 f) immunity; bosses and enemies mid-heavy-attack unaffected. Damage landed by a moment after the press: 48 f window — sword 36 / greatsword 58 / spear 53 / mace 18; 120 f window — sword 90 / greatsword 94 / spear 89 / mace 96.
+Mace shockwave: 0 damage; stuns non-boss enemies inside the wave's authored hitbox (primary included) for 1.0 s (60 f), then 3.0 s (180 f) immunity; bosses and enemies mid-heavy-attack unaffected; blocked by the Shield Cyborg's shield. Damage landed by a moment after the press: 48 f window — sword 36 / greatsword 58 / spear 53 / mace 18; 120 f window — sword 90 / greatsword 94 / spear 89 / mace 96.
 Guard: ground-only, no movement or jumping while held (turning in place allowed), 10 stamina per blocked hit, breaks at 0 stamina (0.5 s stagger). Perfect parry: 8 f window on a guard raised from neutral; cancel-raised guard (from sword recovery) has no parry window; attack press cancels guard; guard needs a fresh press after an attack.
 Stamina: max 100; sprint drain 20/s; plain sprint (dodge unavailable) engages at >= 15; sprint via dodge costs 20 and continues if >= 15 remain; re-engage 30 after empty; dodge 20 (not fired below 20); guard block 10; regen 30/s after 0.5 s. Energy: max 100; regen 10/s; kill +15; Phase Slash 40; Time Freeze requires exactly 100 and drains to 0. Grenade 30 dmg, radius 72 px, fuse 1.1 s, carry 3; blasts deal 50% to frozen enemies. Phase Slash 25 dmg at 160 px, cooldown 2.0 s, i-frames 12 f, stops at the first solid (never crosses walls). Time Freeze 5 s / cooldown 30 s (bosses 2 x 2.5 s per attempt); frozen enemies and boss parts take 50% damage and no poise damage, stun, or knockback. Parry stun 2.0 s; knockback 220 px/s (decay 1200 px/s²); continuous hazards re-hit 1.02 s (61 f), max 2 hits per activation.
 A.3 Enemies
-Standard Cyborg: HP 60, poise 40, slash 15, heavy 25 (HEAVY, 0.8 s / 48 f wind-up), telegraph 0.5 s (30 f), speed 140. Ranger: HP 45, poise 30, ion bolt 10 (swept, §11.1), telegraph 0.6 s (36 f), speed 110. Grenadier: HP 70, poise 45, grenade 30 (friendly fire), telegraph 0.7 s (42 f), speed 100, 25% drop. Heavy-attack trigger: player blocked (non-parry) the last 2 attacks, or 3 s in melee range — parries never increment it. Poise break stagger 1.2 s; poise regen 3 s. Placement: Rangers/Grenadiers always melee-reachable from the main path (§7.1). Enemy heavy attacks are uninterruptible (poise break deferred to the end of recovery; stun and parry cannot touch them).
+Standard Cyborg: HP 60, poise 40, slash 15, heavy 25 (HEAVY, 0.8 s / 48 f wind-up), telegraph 0.5 s (30 f), speed 140. Ranger: HP 45, poise 30, ion bolt 10 (swept, §11.1), telegraph 0.6 s (36 f), speed 110. Grenadier: HP 70, poise 45, grenade 30 (friendly fire), telegraph 0.7 s (42 f), speed 100, 25% drop. Shield Cyborg: HP 140, poise 80, bash 20, heavy 30 (HEAVY, 0.9 s / 54 f wind-up), telegraph 0.8 s (48 f), speed 80, 0.8 s shield-down window; shield blocks MELEE and the mace's STUN wave; turn lockout — no facing change during TELEGRAPH / ATTACK / RECOVER, 30 f to turn 180° otherwise. Heavy-attack trigger: player blocked (non-parry) the last 2 attacks, or 3 s in melee range — parries never increment it. Poise break stagger 1.2 s; poise regen 3 s. Placement: Rangers/Grenadiers always melee-reachable from the main path (§7.1). Enemy heavy attacks are uninterruptible (poise break deferred to the end of recovery; stun and parry cannot touch them).
 A.4 Bosses
 Traefin: HP 600; slash 18; ion bolts 12 (swept); kick 25 HEAVY (+20 wall bonus); wall-miss self 40 + 3.0 s stun + 10 s immunity. Mandaxx: HP 900; slash 22; combo 3 x 16 (telegraph 0.5 s / 30 f); stomp 20 SHOCKWAVE; boomerang 26 (520 out / 400 back px/s; flight cap 1.75 s; hard return 3.5 s); kick 25 HEAVY; stun 2.0 s; escapes at 20% with HP clamped at 1. Modal: shared 2600 + 350 local per hand (12 s disable); bolt 10; laser 20 (max 2 hits); sweep 8 s (2.8 out / 2.4 hold / 2.8 back, beams 24 px, 80 px/s, safe lanes 64 px); slam 20; spew 30; Head lower lobe 3.5 tiles + two 1.5-tile bone outcrops; conservative reach 146 px vs 112 px (34 px margin). Reaper: HP 800; slash 20; combo 3 x 14; bone 12; wave 18; harpoon punch 35 (swept) / miss stun 2.5 s; P2 lower lobe 3.5 tiles + two 1.5-tile outcrops (same margin). Echo Reaper: 560 HP, Phase 1 only.
 A.5 Afterlife & Overtime
