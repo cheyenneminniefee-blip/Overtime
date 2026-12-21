@@ -6,10 +6,11 @@
 // Audio groups: ONLY audiogroup_default loads automatically at game start.
 // Every other group must be loaded with audio_group_load() before any of its
 // sounds can play (otherwise the runner warns "Audio group ... is not
-// loaded" and the play call returns a dead handle). scr_audio_ensure_groups()
-// requests both custom groups once; the scr_sfx / scr_music_play entry points
-// then refuse to play until their group actually reports loaded, so an early
-// press during the load window drops its sound silently instead of crashing.
+// loaded" and the play call returns -1). Known engine limitation (YoYoGames
+// bug #15307 + the manual): STREAMED sounds must stay in audiogroup_default
+// — a non-default group holding only streamed tracks fails to load, and its
+// sounds can never play. So: streamed music lives in the default group;
+// non-default groups are for non-streamed SFX only.
 //
 // Determinism note (PRD §8.4): the no-random rule covers the level
 // generator and spawner logic only. Audio is presentation, not simulation —
@@ -31,8 +32,9 @@
 function scr_audio_ensure_groups() {
     if (variable_global_exists("audio_groups_requested")) exit;
     global.audio_groups_requested = true;
-    if (!audio_group_is_loaded(audiogroup_sfx))   audio_group_load(audiogroup_sfx);
-    if (!audio_group_is_loaded(audiogroup_music)) audio_group_load(audiogroup_music);
+    // Only non-default groups holding non-streamed assets need loading.
+    // (audiogroup_music is intentionally not loaded — see header note.)
+    if (!audio_group_is_loaded(audiogroup_sfx)) audio_group_load(audiogroup_sfx);
 }
 
 /// scr_sfx(_snd, _priority) — one-shot SFX with slight randomized pitch.
@@ -58,9 +60,6 @@ function scr_sfx(_snd, _priority = 15) {
 // one starts looping. Music assets should be Compressed - Streamed so the
 // full track never sits in RAM.
 function scr_music_play(_track, _gain = 0.7) {
-    // NOTE: do NOT gate music on audio_group_is_loaded() — audio_group_load
-    // never "loads" streamed audio (it plays straight from disk by design),
-    // so a group holding only streamed tracks can report not-loaded forever.
     scr_audio_ensure_groups();
     if (variable_global_exists("mus_current")
     &&  global.mus_current == _track
@@ -69,8 +68,13 @@ function scr_music_play(_track, _gain = 0.7) {
         audio_stop_sound(global.mus_current);
     }
     global.mus_current = _track;
-    audio_play_sound(_track, 1, true);   // loop
+    var _inst = audio_play_sound(_track, 1, true);   // loop
+    if (_inst < 0) {
+        // Never silent-fail again: an unloaded group or missing asset lands here.
+        show_debug_message("scr_music_play: FAILED to start track " + string(_track));
+    }
     audio_sound_gain(_track, _gain, 0);
+    return _inst;
 }
 
 /// scr_music_stop() — stop whatever track is playing (boss stings, menus).
