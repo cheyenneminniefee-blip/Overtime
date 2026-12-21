@@ -301,7 +301,8 @@ if (key_dodge) && (dodge_cooldown <= 0) && (stamina >= 20) {
 // --- Footsteps (snd_walkSand): cadence timer while moving on the ground ---
 // Interval is shorter while sprinting (sprint_spd > walk_spd). Reset to 0
 // when not moving so the first step after a stop is immediate.
-if (grounded) && (abs(hspd) > 10) && (hurt_timer <= 0)
+// hspd is px/FRAME (walk 4, sprint 7) — the threshold just means "actually moving".
+if (grounded) && (abs(hspd) > 0.5) && (hurt_timer <= 0)
 && (state != player_states.dodge) && (state != player_states.wall_hang) {
     footstep_timer -= 1;
     if (footstep_timer <= 0) {

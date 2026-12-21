@@ -58,8 +58,10 @@ function scr_sfx(_snd, _priority = 15) {
 // one starts looping. Music assets should be Compressed - Streamed so the
 // full track never sits in RAM.
 function scr_music_play(_track, _gain = 0.7) {
+    // NOTE: do NOT gate music on audio_group_is_loaded() — audio_group_load
+    // never "loads" streamed audio (it plays straight from disk by design),
+    // so a group holding only streamed tracks can report not-loaded forever.
     scr_audio_ensure_groups();
-    if (!audio_group_is_loaded(audiogroup_music)) exit;
     if (variable_global_exists("mus_current")
     &&  global.mus_current == _track
     &&  audio_is_playing(_track)) exit;
