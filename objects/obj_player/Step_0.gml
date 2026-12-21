@@ -89,6 +89,7 @@ if (place_meeting(x, y + 1, obj_solid)) && (key_jump) &&
     
     vspd = jump_spd;
     scr_input_consume("jump");   // PRD 4.3: the buffered press is spent
+    scr_sfx(snd_jumpSand);
     hspd = clamp(hspd, -sprint_spd, sprint_spd);   // Takeoff clamp: a jump out of a burst is a sprint-jump, never a rocket (PRD 5.5)
     draw_xscale = 0.7;
     draw_yscale = 1.3;
@@ -297,6 +298,20 @@ if (key_dodge) && (dodge_cooldown <= 0) && (stamina >= 20) {
     }
 }
 
+// --- Footsteps (snd_walkSand): cadence timer while moving on the ground ---
+// Interval is shorter while sprinting (sprint_spd > walk_spd). Reset to 0
+// when not moving so the first step after a stop is immediate.
+if (grounded) && (abs(hspd) > 10) && (hurt_timer <= 0)
+&& (state != player_states.dodge) && (state != player_states.wall_hang) {
+    footstep_timer -= 1;
+    if (footstep_timer <= 0) {
+        scr_sfx(snd_walkSand, 8);
+        footstep_timer = (abs(hspd) > walk_spd + 1) ? 12 : 18;
+    }
+} else {
+    footstep_timer = 0;
+}
+
 // Block State Activation Trigger
 if (key_block_pressed) {
     // Only allow blocking out of neutral physical states
@@ -373,6 +388,7 @@ if (key_attack) {
                 if (attack_cooldown <= 0) {
                     state = player_states.down_attack;
                     image_index = 0;
+                    scr_sfx(snd_swordSwing);
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
                     scr_input_consume("attack");   // PRD 4.3: the press is spent
@@ -382,6 +398,7 @@ if (key_attack) {
                 if (attack_cooldown <= 0) {
                     state = player_states.up_attack;
                     image_index = 0;
+                    scr_sfx(snd_swordSwing);
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
                     scr_input_consume("attack");   // PRD 4.3: the press is spent
@@ -391,6 +408,7 @@ if (key_attack) {
                 if (attack_cooldown <= 0) {
                     state = player_states.air_attack;
                     image_index = 0;
+                    scr_sfx(snd_swordSwing);
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
                     scr_input_consume("attack");   // PRD 4.3: the press is spent
@@ -403,6 +421,7 @@ if (key_attack) {
                 if (attack_cooldown <= 0) {
                     state = player_states.up_attack;
                     image_index = 0;
+                    scr_sfx(snd_swordSwing);
                     attack_buffered = false;
                     buffer_lockout_timer = 2;
                     scr_input_consume("attack");   // PRD 4.3: the press is spent
@@ -432,6 +451,7 @@ if (key_attack) {
                         state = player_states.idle_attack_1;
                     }
                     image_index = 0;
+                    scr_sfx(snd_swordSwing);
                     buffer_lockout_timer = 2;
                     scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }
@@ -449,6 +469,7 @@ if (key_attack) {
                         state = player_states.walk_attack_1;
                     }
                     image_index = 0;
+                    scr_sfx(snd_swordSwing);
                     buffer_lockout_timer = 2;
                     scr_input_consume("attack");   // PRD 4.3: the press is spent
                 }

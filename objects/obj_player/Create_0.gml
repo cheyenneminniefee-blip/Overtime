@@ -89,6 +89,7 @@ dodge_spd = 8;           // 480 px/s burst — 2x walk, faster than sprint (PRD 
 dodge_duration = 12;     // 0.2 s burst at 60 fps
 dodge_timer = 0;         // Track remaining active dodge frames
 dodge_cooldown = 0;      // 0.5 s between dodges, anchored to dodge end (PRD 5.5)
+footstep_timer = 0;      // snd_walkSand cadence timer (see Step: footsteps)
 dodge_cooldown_max = 30;
 dodge_was_air = false;   // This dodge started airborne — gravity suspended for the whole burst
 dodge_air_used = false;  // One air dodge per airborne period, refreshed on landing

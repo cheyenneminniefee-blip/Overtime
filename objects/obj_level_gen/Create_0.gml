@@ -10,6 +10,10 @@ if (!variable_global_exists("templates")) {
     scr_tpl_load_all();
 }
 
+// Desert surface levels loop their track; the same-track guard in
+// scr_music_play makes re-entry a no-op instead of a restart.
+scr_music_play(mus_Desert_Surface, 0.7);
+
 seed       = 137;
 last_rooms = scr_level_generate("above", 15, seed);
 

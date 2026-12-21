@@ -90,6 +90,7 @@
     {"id":{"name":"scr_grenade_enemy_walk","path":"scripts/scr_grenade_enemy_walk/scr_grenade_enemy_walk.yy",},},
     {"id":{"name":"scr_grenade_explode","path":"scripts/scr_grenade_explode/scr_grenade_explode.yy",},},
     {"id":{"name":"scr_input","path":"scripts/scr_input/scr_input.yy",},},
+    {"id":{"name":"scr_audio","path":"scripts/scr_audio/scr_audio.yy",},},
     {"id":{"name":"scr_level_generate","path":"scripts/scr_level_generate/scr_level_generate.yy",},},
     {"id":{"name":"scr_melee_enemy_attack","path":"scripts/scr_melee_enemy_attack/scr_melee_enemy_attack.yy",},},
     {"id":{"name":"scr_melee_enemy_heavy_attack","path":"scripts/scr_melee_enemy_heavy_attack/scr_melee_enemy_heavy_attack.yy",},},

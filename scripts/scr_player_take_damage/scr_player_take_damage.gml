@@ -16,6 +16,7 @@ function scr_player_take_damage(_amount, _from_x) {
     // --- APPLY DAMAGE ---
     hp -= _amount;
     invuln_timer = 60;   // 1 second of mercy invulnerability
+    scr_sfx(snd_hitHurt, 25);   // damage landed
 
     // --- HEAVY COMMITMENT ARMOR (PRD 5.8: uninterruptible) ---
     // During a heavy commitment the hit lands and normal i-frames are

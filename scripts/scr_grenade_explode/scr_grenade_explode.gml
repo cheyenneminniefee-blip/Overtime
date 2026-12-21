@@ -4,6 +4,8 @@
 // everyone"). PRD 6.2: EXPLOSIVE bypasses the Heavy Cyborg shield and cannot
 // be guarded (AC37). PRD 6.7: sympathetic detonation with chain caps.
 function scr_grenade_explode(_id) {
+    scr_sfx(snd_explosion, 40);   // every detonation in a chain reports
+
 
     // --- CHAIN CAPS (PRD 6.7) ---
     // get_timer() buckets detonations: those < 1 frame apart share a frame,

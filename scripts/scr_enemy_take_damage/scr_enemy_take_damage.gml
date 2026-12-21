@@ -32,6 +32,7 @@ function scr_enemy_take_damage(_amount, _from_x, _bypass_shield, _poise_mult = 1
 
     // --- 2. APPLY DAMAGE ---
     hp -= _amount;
+    scr_sfx(snd_hitHurt, 20);   // hit reaction (frozen hits included)
     if (!_frozen) {
         flash_timer = flash_duration;
         draw_xscale = 1.25;   // quick hurt squash (existing lerp normalizes it)
