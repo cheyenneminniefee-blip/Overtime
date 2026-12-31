@@ -51,7 +51,20 @@ function scr_sfx(_snd, _priority = 15) {
     // Pitch the returned instance (not the asset) so concurrent takes of the
     // same sound keep their own pitch.
     audio_sound_pitch(_inst, 1 + (random(2) - 1) * SFX_PITCH_VARIANCE);
+    // Volume: master × sfx bus (from the settings screen; defaults to 1).
+    audio_sound_gain(_inst, scr_audio_bus_volume("master") * scr_audio_bus_volume("sfx"), 0);
     return _inst;
+}
+
+/// scr_audio_bus_volume(_bus) — volume multiplier for "master"/"music"/"sfx".
+// Reads global.settings (loaded by scr_settings at the title screen). Before
+// settings exist — or for any missing field — the multiplier is 1.
+function scr_audio_bus_volume(_bus) {
+    if (variable_global_exists("settings")
+    &&  variable_struct_exists(global.settings, _bus)) {
+        return variable_struct_get(global.settings, _bus);
+    }
+    return 1;
 }
 
 /// scr_music_play(_track, _gain) — looped music with a same-track guard.
@@ -61,9 +74,16 @@ function scr_sfx(_snd, _priority = 15) {
 // full track never sits in RAM.
 function scr_music_play(_track, _gain = 0.7) {
     scr_audio_ensure_groups();
+    // Remember the caller's base gain even on the same-track path, so a
+    // re-request with a new gain updates it instead of being swallowed by
+    // the guard.
+    global.mus_base_gain = _gain;
     if (variable_global_exists("mus_current")
     &&  global.mus_current == _track
-    &&  audio_is_playing(_track)) exit;
+    &&  audio_is_playing(_track)) {
+        scr_music_refresh_gain();
+        exit;
+    }
     if (variable_global_exists("mus_current")) {
         audio_stop_sound(global.mus_current);
     }
@@ -73,8 +93,21 @@ function scr_music_play(_track, _gain = 0.7) {
         // Never silent-fail again: an unloaded group or missing asset lands here.
         show_debug_message("scr_music_play: FAILED to start track " + string(_track));
     }
-    audio_sound_gain(_track, _gain, 0);
+    scr_music_refresh_gain();
     return _inst;
+}
+
+/// scr_music_refresh_gain() — re-apply base × master × music to the live track.
+// Called when the settings screen changes a volume while music is playing.
+function scr_music_refresh_gain() {
+    if (variable_global_exists("mus_current")
+    &&  global.mus_current != -1
+    &&  variable_global_exists("mus_base_gain")) {
+        audio_sound_gain(global.mus_current,
+            global.mus_base_gain
+            * scr_audio_bus_volume("master")
+            * scr_audio_bus_volume("music"), 0);
+    }
 }
 
 /// scr_music_stop() — stop whatever track is playing (boss stings, menus).

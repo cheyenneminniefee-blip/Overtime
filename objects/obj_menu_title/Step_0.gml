@@ -1,7 +1,6 @@
 /// obj_menu_title — Step: navigation + confirm
 scr_input_tick();
 anim_tick += 1;
-if (settings_msg_timer > 0) settings_msg_timer -= 1;
 
 var _n = array_length(menu_items);
 
@@ -32,8 +31,7 @@ if (global.inp_ui_confirm_pressed) {
             room_goto(rm_generated);
             break;
         case "settings":
-            // Stub until the settings screen is built.
-            settings_msg_timer = 90;
+            room_goto(rm_settings);
             break;
         case "quit":
             game_end();

@@ -41,11 +41,3 @@ for (var i = 0; i < _n; i++) {
     }
 }
 draw_set_colour(c_white);
-
-// --- settings stub message ---
-if (settings_msg_timer > 0) {
-    var _msg_y = (_btn_y0 + _n * _btn_gap + 12) * _s;
-    if (settings_msg_timer > 30 || (settings_msg_timer div 4) mod 2 == 0) {
-        draw_text_transformed(320 * _s, _msg_y, "SETTINGS — COMING SOON", _s, _s, 0);
-    }
-}

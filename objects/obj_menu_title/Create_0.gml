@@ -23,8 +23,9 @@ menu_btn_x   = 320;   // column centre
 menu_btn_y0  = 170;   // first button centre y
 menu_btn_gap = 32;    // vertical spacing between button centres
 
-// "Settings" is a stub until the settings screen is built (next task).
-settings_msg_timer = 0;
+// Settings: load persisted volumes (guarded — no-op after the first call)
+// so the audio buses are correct even if the player never opens the screen.
+scr_settings_load();
 
 // Music: same-track guard in scr_music_play makes this safe — starting a
 // level later re-requests the same track and it simply keeps playing.
