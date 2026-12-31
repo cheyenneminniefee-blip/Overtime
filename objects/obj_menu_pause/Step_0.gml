@@ -14,6 +14,14 @@
 if (!frozen) {
     pause_surf = global.pause_surf;
     instance_deactivate_all(true);   // true = keep this instance active
+    // Wake the visual-only systems so the room render pass keeps drawing while
+    // paused (with every instance deactivated the room renders as bare sky
+    // colour — the user observed all layers visually disappearing). Their own
+    // output sits behind this menu's opaque frozen frame, so nothing shows.
+    // obj_lighting_system stays OFF: its darkening is already baked into the
+    // captured frame and re-applying it would dim the panel.
+    instance_activate_object(obj_parallax_bg);
+    instance_activate_object(obj_time_domain);
     frozen = true;
     show_debug_message("[pause] frozen; capture=" + string(pause_surf));
     exit;   // skip nav this frame; the Esc edge belongs to the opening press
@@ -28,10 +36,20 @@ if (sub_state == "main") {
     if (global.inp_ui_up_pressed)   menu_index = (menu_index + _n - 1) % _n;
     if (global.inp_ui_down_pressed) menu_index = (menu_index + 1) % _n;
 
-    // mouse hover (GUI space -> UI space)
-    var _hs = display_get_gui_height() / UI_BASE_H;
-    var _mx = display_mouse_get_x() / _hs;
-    var _my = display_mouse_get_y() / _hs;
+    // mouse hover (world space -> UI space; mouse_x/y already follow the camera)
+    var _cam = view_camera[0];
+    var _vcx = 0;
+    var _vcy = 0;
+    var _vcw = 0;
+    if (_cam != -1) {
+        _vcx = camera_get_view_x(_cam);
+        _vcy = camera_get_view_y(_cam);
+        _vcw = camera_get_view_width(_cam);
+    }
+    if (_vcw <= 0) _vcw = display_get_gui_width();
+    var _hs = _vcw / UI_BASE_W;
+    var _mx = (mouse_x - _vcx) / _hs;
+    var _my = (mouse_y - _vcy) / _hs;
     for (var i = 0; i < _n; i++) {
         var _hy = btn_y0 + i * btn_gap;
         if (abs(_mx - 320) <= 64) && (abs(_my - _hy) <= 12) { menu_index = i; break; }
