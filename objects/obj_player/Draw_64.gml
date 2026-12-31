@@ -1,5 +1,31 @@
 /// obj_player — Draw GUI: health (top-left, segmented), Overtime countdown
 /// (top-center), stamina (amber) and energy (cyan) meters (bottom-left)
+
+// --- Pause-menu frame capture (the frame the pause menu is created) ---
+// The pause menu deactivates every instance, and deactivated instances stop
+// drawing, so it needs the last fully rendered frame captured into a surface.
+// The capture MUST happen inside a draw event: switching render targets
+// outside draw events (it used to be done in the pause menu's Step) corrupts
+// the target state — the room pass recovers, but the Draw GUI pass, the last
+// pass of the frame, inherits the stale target and draws into an invisible
+// buffer. The Draw GUI pass runs after the whole room is rendered, so the
+// application surface is complete here (HUD included; harmless under the dim).
+if (variable_global_exists("pause_capture_request")) {
+    if (global.pause_capture_request) {
+        global.pause_capture_request = false;
+        if (surface_exists(application_surface)) {
+            var _pw = surface_get_width(application_surface);
+            var _ph = surface_get_height(application_surface);
+            if (_pw > 0) && (_ph > 0) {
+                global.pause_surf = surface_create(_pw, _ph);
+                surface_set_target(global.pause_surf);
+                draw_surface(application_surface, 0, 0);
+                surface_reset_target();
+            }
+        }
+    }
+}
+
 var _gh = display_get_gui_height();
 var _gw = display_get_gui_width();
 var _margin = 16;

@@ -21,6 +21,11 @@ if (!dbg_draw_logged) {
                        + " s=" + string(_s) + " surf=" + string(pause_surf));
 }
 
+// Draw-state hardening: this is the only Draw GUI running while everything
+// else is deactivated, so it inherits whatever state the last frame left.
+gpu_set_blendmode(bm_normal);
+draw_set_alpha(1);
+
 // 1. The captured world frame: everything else is deactivated and has stopped
 //    drawing, so without this the dim layer would sit on an empty room.
 if (pause_surf != -1) && (surface_exists(pause_surf)) {
