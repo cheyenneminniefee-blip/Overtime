@@ -30,6 +30,11 @@
 //
 // Triggers are axes in GML, so LT/RT edges are tracked manually via
 // prev-frame globals initialized on first tick.
+//
+// UI/menu flags: menus (title, pause, settings) also read flags only, never
+// raw devices. Confirm/back reuse the console convention and the shipped
+// action bindings — A (jump) confirms, B (grenade) backs out — plus Enter /
+// Esc on keyboard. Nav edges are NOT buffered (no 4 f window on menu focus).
 
 #macro INPUT_DEADZONE           0.25
 #macro INPUT_TRIGGER_THRESHOLD  0.40
@@ -123,6 +128,31 @@ function scr_input_tick() {
     if (_buf.phase   > 0) _buf.phase   -= 1;
     if (_buf.freeze  > 0) _buf.freeze  -= 1;
     if (_buf.grenade > 0) _buf.grenade -= 1;
+
+    // --- UI/menu inputs (edge-detected, unbuffered) ---
+    // Nav edges from the already-merged held flags + pad stick/D-pad edges.
+    if (!variable_global_exists("inp_ui_prev")) {
+        global.inp_ui_prev = { up : false, down : false, left : false, right : false };
+    }
+    var _pv = global.inp_ui_prev;
+    global.inp_ui_up_pressed    = global.inp_up    && !_pv.up;
+    global.inp_ui_down_pressed  = global.inp_down  && !_pv.down;
+    global.inp_ui_left_pressed  = global.inp_left  && !_pv.left;
+    global.inp_ui_right_pressed = global.inp_right && !_pv.right;
+    _pv.up    = global.inp_up;
+    _pv.down  = global.inp_down;
+    _pv.left  = global.inp_left;
+    _pv.right = global.inp_right;
+
+    // Confirm: Enter or Space on keyboard, A (gp_face1) on pad.
+    // Back: Esc on keyboard, B (gp_face2) on pad.
+    // Pause: Esc or pad Start — reserved for the in-game pause menu.
+    var _start = _has_pad && gamepad_check_pressed(_pad, gp_start);
+    global.inp_ui_confirm_pressed = keyboard_check_pressed(vk_enter)
+                                    || keyboard_check_pressed(vk_space)
+                                    || _jump;
+    global.inp_ui_back_pressed    = keyboard_check_pressed(vk_escape) || _nade;
+    global.inp_ui_pause_pressed   = keyboard_check_pressed(vk_escape) || _start;
 }
 
 /// scr_input_consume(_action) — consume a buffered press at the point of use.
