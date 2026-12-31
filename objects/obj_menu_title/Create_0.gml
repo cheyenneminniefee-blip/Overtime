@@ -18,6 +18,11 @@ menu_items = [
 menu_index = 0;
 anim_tick  = 0;
 
+// --- button layout (640 x 360 UI space, shared by Step + Draw) ---
+menu_btn_x   = 320;   // column centre
+menu_btn_y0  = 170;   // first button centre y
+menu_btn_gap = 32;    // vertical spacing between button centres
+
 // "Settings" is a stub until the settings screen is built (next task).
 settings_msg_timer = 0;
 

@@ -13,9 +13,9 @@ draw_sprite_ext(spr_ui_title_logo, 0, 320 * _s, 64 * _s, _s, _s, 0, c_white, 1);
 
 // --- menu buttons ---
 var _n = array_length(menu_items);
-var _btn_x = 320;
-var _btn_y0 = 170;
-var _btn_gap = 32;
+var _btn_x = menu_btn_x;
+var _btn_y0 = menu_btn_y0;
+var _btn_gap = menu_btn_gap;
 
 draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
@@ -30,7 +30,8 @@ for (var i = 0; i < _n; i++) {
 
     draw_sprite_ext(spr_ui_button, _frame, _btn_x * _s, _y, _s, _s, 0, c_white, 1);
 
-    // Label (default font until a pixel font is added).
+    // Label: cyan on the hovered/focused button, silver otherwise.
+    draw_set_colour(_focused ? UI_COL_ACCENT : UI_COL_TEXT);
     draw_text_transformed(_btn_x * _s, _y, menu_items[i].label, _s, _s, 0);
 
     // Focus cursor (bobs at its authored 5 fps) beside the focused button.
@@ -39,6 +40,7 @@ for (var i = 0; i < _n; i++) {
         draw_sprite_ext(spr_ui_cursor, _cf, (_btn_x - 64 - 14) * _s, _y, _s, _s, 0, c_white, 1);
     }
 }
+draw_set_colour(c_white);
 
 // --- settings stub message ---
 if (settings_msg_timer > 0) {
