@@ -31,14 +31,6 @@ var _s = _cw / UI_BASE_W;
 // over live play.
 if (!frozen) exit;
 
-// One-shot diagnostic: proves whether this event executes at all.
-if (!dbg_draw_logged) {
-    dbg_draw_logged = true;
-    show_debug_message("[pause] Draw running; view=" + string(_cx) + "," + string(_cy)
-                       + " " + string(_cw) + "x" + string(_ch) + " s=" + string(_s)
-                       + " surf=" + string(pause_surf));
-}
-
 // Draw-state hardening: we inherit whatever state the last frame left.
 gpu_set_blendmode(bm_normal);
 draw_set_alpha(1);

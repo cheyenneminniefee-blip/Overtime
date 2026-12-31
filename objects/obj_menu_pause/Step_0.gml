@@ -23,7 +23,6 @@ if (!frozen) {
     instance_activate_object(obj_parallax_bg);
     instance_activate_object(obj_time_domain);
     frozen = true;
-    show_debug_message("[pause] frozen; capture=" + string(pause_surf));
     exit;   // skip nav this frame; the Esc edge belongs to the opening press
 }
 
