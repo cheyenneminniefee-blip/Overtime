@@ -12,6 +12,15 @@ var _s  = _gh / UI_BASE_H;
 //    (double-dim + ghost panel) and show a stray menu frame over live play.
 if (!frozen) exit;
 
+// One-shot diagnostic: proves whether this event executes at all. If the
+// console shows "[pause] frozen" but never this line, the Draw GUI event is
+// not attached/running in the build (IDE event list / asset cache issue).
+if (!dbg_draw_logged) {
+    dbg_draw_logged = true;
+    show_debug_message("[pause] Draw GUI running; gui=" + string(_gw) + "x" + string(_gh)
+                       + " s=" + string(_s) + " surf=" + string(pause_surf));
+}
+
 // 1. The captured world frame: everything else is deactivated and has stopped
 //    drawing, so without this the dim layer would sit on an empty room.
 if (pause_surf != -1) && (surface_exists(pause_surf)) {

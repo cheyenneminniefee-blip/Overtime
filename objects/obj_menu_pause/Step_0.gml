@@ -24,6 +24,7 @@ if (!frozen) {
     }
     instance_deactivate_all(true);   // true = keep this instance active
     frozen = true;
+    show_debug_message("[pause] frozen; capture=" + string(pause_surf));
     exit;   // skip nav this frame; the Esc edge belongs to the opening press
 }
 

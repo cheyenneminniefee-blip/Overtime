@@ -36,3 +36,9 @@ btn_gap = 32;
 
 pause_surf = -1;   // captured last frame; filled in on the first Step
 frozen     = false;
+
+// One-shot Draw GUI diagnostic: if the console shows "[pause] frozen" but
+// never "[pause] Draw GUI running", the Draw GUI event is not attached or
+// not executing in the running build (check the object's event list in the
+// IDE / clear the asset cache).
+dbg_draw_logged = false;
