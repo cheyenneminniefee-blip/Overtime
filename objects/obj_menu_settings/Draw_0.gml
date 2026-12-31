@@ -19,12 +19,10 @@ for (var i = 0; i < SETTINGS_ROW_BACK; i++) {
     }
 
     draw_set_halign(fa_left);
-    draw_set_colour(_focused ? UI_COL_ACCENT : UI_COL_TEXT);
-    var _label = (i == 0) ? "MASTER VOLUME"
-               : (i == 1) ? "MUSIC VOLUME"
-               : (i == 2) ? "SFX VOLUME"
-               : "SCREENSHAKE";
-    draw_text_transformed(row_label_x * _s, _y * _s, _label, _s, _s, 0);
+    draw_set_colour(UI_COL_TEXT);
+    if (_focused) draw_set_colour(UI_COL_ACCENT);
+    var _labels = ["MASTER VOLUME", "MUSIC VOLUME", "SFX VOLUME", "SCREENSHAKE"];
+    draw_text_transformed(row_label_x * _s, _y * _s, _labels[i], _s, _s, 0);
 
     if (i < 3) {
         // Volume row: track + handle + live percentage.
