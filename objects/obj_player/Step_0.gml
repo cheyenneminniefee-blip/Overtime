@@ -18,6 +18,14 @@ key_dodge = global.inp_dodge_pressed;      // PRD 5.5: the press fires the dodge
 key_block = global.inp_guard_held;         // Checks if holding guard
 key_block_pressed = global.inp_guard_pressed; // Checks the initial press
 
+// --- Pause (Esc / pad Start): hand off to the pause menu ---
+// The pause instance deactivates everything else and is the sole
+// scr_input_tick caller while it exists. Its Step runs next frame, by which
+// time this Esc/Start edge has cleared, so there is no instant double-toggle.
+if (global.inp_ui_pause_pressed) {
+    instance_create_depth(0, 0, -16000, obj_menu_pause);
+}
+
 // --- DEBUG HEAVY WEAPON SWAP (PRD 5.8: real swaps happen at the L6 armory
 // pedestals / checkpoint swap menus — these keybinds are for testing only,
 // delete them when the swap menu lands) ---
