@@ -7,6 +7,11 @@ var _gw = display_get_gui_width();
 var _gh = display_get_gui_height();
 var _s  = _gh / UI_BASE_H;
 
+// 0. Nothing to show until the first Step has frozen the world and captured
+//    the frame. Drawing earlier would bake the dim + panel into the capture
+//    (double-dim + ghost panel) and show a stray menu frame over live play.
+if (!frozen) exit;
+
 // 1. The captured world frame: everything else is deactivated and has stopped
 //    drawing, so without this the dim layer would sit on an empty room.
 if (pause_surf != -1) && (surface_exists(pause_surf)) {

@@ -22,7 +22,7 @@ key_block_pressed = global.inp_guard_pressed; // Checks the initial press
 // The pause instance deactivates everything else and is the sole
 // scr_input_tick caller while it exists. Its Step runs next frame, by which
 // time this Esc/Start edge has cleared, so there is no instant double-toggle.
-if (global.inp_ui_pause_pressed) {
+if (global.inp_ui_pause_pressed && !instance_exists(obj_menu_pause)) {
     instance_create_depth(0, 0, -16000, obj_menu_pause);
 }
 

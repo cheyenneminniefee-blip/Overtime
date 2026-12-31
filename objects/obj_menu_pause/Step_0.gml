@@ -1,6 +1,31 @@
-/// obj_menu_pause — Step: menu nav + settings overlay + unpause
+/// obj_menu_pause — Step: freeze + menu nav + settings overlay + unpause
 // While paused, THIS instance is the only scr_input_tick caller (the player
 // is deactivated), so the UI flags stay live.
+
+// --- freeze the world on the FIRST STEP, not in Create ---
+// In the Create event this instance is not yet fully registered in the room's
+// active list, so instance_deactivate_all(true)'s "keep me" flag can miss it
+// and the menu would freeze itself along with the game. By the first Step it
+// is fully registered, so the deactivation is reliable. The one-frame delay
+// after Esc is imperceptible at 60 fps. The capture must happen in the same
+// block: after the deactivation, deactivated instances stop drawing, so the
+// application surface would show an empty room on the next capture.
+if (!frozen) {
+    pause_surf = -1;
+    if (surface_exists(application_surface)) {
+        var _w = surface_get_width(application_surface);
+        var _h = surface_get_height(application_surface);
+        if (_w > 0 && _h > 0) {
+            pause_surf = surface_create(_w, _h);
+            surface_set_target(pause_surf);
+            draw_surface(application_surface, 0, 0);
+            surface_reset_target();
+        }
+    }
+    instance_deactivate_all(true);   // true = keep this instance active
+    frozen = true;
+    exit;   // skip nav this frame; the Esc edge belongs to the opening press
+}
 
 scr_input_tick();
 anim_tick += 1;
