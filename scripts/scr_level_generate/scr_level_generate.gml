@@ -226,7 +226,56 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
     var _height = 21;   // running surface height of the horizontal chain
     for (var _p = 0; _p < array_length(_path); _p++) {
         var _cell = _grid[_path[_p][0]][_path[_p][1]];
+
+        // Already covered by a multi-cell block placed earlier in the walk —
+        // its content lives in the block origin's template.
+        if (_cell.consumed) continue;
+
         var _cb   = (_path[_p][1] < GROUND_LINE) ? _surface_biome : _cave_biome;
+
+        // --- 4b. MULTI-CELL BLOCK FIT (longer constant sections) ---
+        // A block template (cells_w > 1) can claim a horizontal run of path
+        // cells: same row, all role "main", none consumed, and NO vertical
+        // doors anywhere in the run (the block's own U/D openings sit in the
+        // FIRST cell's cols 9-10 by the door standard, so a vertical
+        // connection through a covered cell could not be honoured).
+        // Entrance/exit cells never join a block. Largest fitting width wins;
+        // if no width has a template, the cell falls through to the normal
+        // single-cell assign below.
+        var _block = noone;
+        var _block_w = 0;
+        if (_cell.role == "main" && !_cell.u && !_cell.d) {
+            var _run = 1;
+            while (_p + _run < array_length(_path)) {
+                var _np = _path[_p + _run];
+                if (_np[0] != _path[_p][0] + _run || _np[1] != _path[_p][1]) break;
+                var _nc = _grid[_np[0]][_np[1]];
+                if (_nc.consumed || _nc.role != "main") break;
+                if (_nc.u || _nc.d) break;
+                _run++;
+            }
+            for (var _bw = _run; _bw >= 2; _bw--) {
+                var _bt = scr_gen_assign(_cb,
+                            { l: _cell.l, r: true, u: false, d: false },
+                            ["combat"], (_cell.l ? _height : -1), -1, _bw, true);
+                if (_bt != noone) { _block = _bt; _block_w = _bw; break; }
+            }
+        }
+        if (_block != noone) {
+            _cell.tpl      = _block;
+            _height        = _block.floor_r;
+            _was_connector = array_contains(_block.tags, "connector");
+            for (var _ci = 1; _ci < _block_w; _ci++) {
+                var _cov = _grid[_path[_p][0] + _ci][_path[_p][1]];
+                _cov.consumed = true;
+                _cov.tpl      = noone;
+            }
+            show_debug_message("BLOCK: '" + _block.name + "' fitted across " +
+                string(_block_w) + " cells at (" + string(_path[_p][0]) + "," +
+                string(_path[_p][1]) + ").");
+            continue;
+        }
+
         var _dc   = scr_gen_door_count(_cell);
         var _tags = [];
 
@@ -271,14 +320,20 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
     for (var _ax = 0; _ax < _gw - 1; _ax++) {
         for (var _ay = 0; _ay < _gh; _ay++) {
             var _a1 = _grid[_ax][_ay];
-            var _a2 = _grid[_ax + 1][_ay];
-            if (!_a1.active || !_a2.active || !_a1.r) continue;
-            if (_a1.tpl == noone || _a2.tpl == noone) continue;
+            if (!_a1.active || _a1.tpl == noone) continue;
+            // A block origin pairs with the cell AFTER the whole block; its
+            // covered cells have tpl == noone and are naturally skipped.
+            var _ax2 = _ax + 1;
+            if (_a1.tpl.cells_w > 1) _ax2 = _ax + _a1.tpl.cells_w;
+            if (_ax2 >= _gw) continue;
+            var _a2 = _grid[_ax2][_ay];
+            if (!_a2.active || !_a1.r || _a2.tpl == noone) continue;
             if (abs(_a1.tpl.floor_r - _a2.tpl.floor_l) > 2) {
                 show_debug_message("SEAM WARNING: unclimbable floor step (" +
                     string(_a1.tpl.floor_r) + " -> " + string(_a2.tpl.floor_l) +
-                    ") between cells (" + string(_ax) + "," + string(_ay) + ") and (" +
-                    string(_ax + 1) + "," + string(_ay) + ") — author a matching-height template.");
+                    ") between '" + _a1.tpl.name + "' (" + string(_ax) + "," + string(_ay) +
+                    ") and '" + _a2.tpl.name + "' (" + string(_ax2) + "," + string(_ay) +
+                    ") — author a matching-height template.");
             }
         }
     }
@@ -346,6 +401,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
         for (var _sy = 0; _sy < _gh; _sy++) {
             var _scell = _grid[_sx][_sy];
             if (!_scell.active) continue;
+            if (_scell.consumed) continue;   // interior of a placed block
 
             // --- 7a. DEBUG FALLBACK: no exact template? duplicate ANY template
             // with a matching mask+biome, ignoring tags/floor. Ensures every
@@ -356,6 +412,12 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
                     (_sy < GROUND_LINE) ? _surface_biome : _cave_biome,
                     { l: _scell.l, r: _scell.r, u: _scell.u, d: _scell.d },
                     [], -1, -1, 99);
+                // The fallback fills ONE cell — strip multi-cell blocks
+                var _any1 = [];
+                for (var _ai = 0; _ai < array_length(_any); _ai++) {
+                    if (_any[_ai].cells_w == 1 && _any[_ai].cells_h == 1) array_push(_any1, _any[_ai]);
+                }
+                _any = _any1;
                 if (array_length(_any) > 0) {
                     _scell.tpl = _any[scr_prng_int(global.gen_rng, array_length(_any))];
                     _scell.fallback = true;
