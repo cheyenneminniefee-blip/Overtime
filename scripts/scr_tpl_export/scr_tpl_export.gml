@@ -37,6 +37,34 @@ function scr_tpl_export(_cx, _cy) {
         }
     }
 
+    // --- 2.5 HAZARD ZONES: obj_void_kill rects ---
+    // Harvested like solids, but kept as pixel rects (not a cell grid) because
+    // a void zone is an arbitrary stretched rectangle ("resize the sprite for
+    // each zone shape" — obj_void_kill Create). Ownership: the chunk containing
+    // the instance ORIGIN owns the whole zone (clamped to the chunk content
+    // area). Unlike solids, zones are NOT duplicated into a neighbouring chunk
+    // when they straddle the gutter — two overlapping kill zones would both
+    // fire their collision event the same frame, and the second
+    // scr_player_true_death would run against an already-destroyed player.
+    // spr_void_kill has origin (0,0), so position + xscale/yscale reproduces
+    // the bbox exactly when stamping.
+    var _zones = [];
+    with (obj_void_kill) {
+        if (floor(x / CHUNK_PITCH_W_PX) != _cx) continue;
+        if (floor(y / CHUNK_PITCH_H_PX) != _cy) continue;
+        var _zx0 = max(_px0, bbox_left);
+        var _zy0 = max(_py0, bbox_top);
+        var _zx1 = min(_px0 + CHUNK_W_PX, bbox_right);
+        var _zy1 = min(_py0 + CHUNK_H_PX, bbox_bottom);
+        if (_zx1 <= _zx0 || _zy1 <= _zy0) continue;
+        array_push(_zones, {
+            x: _zx0 - _px0,
+            y: _zy0 - _py0,
+            w: _zx1 - _zx0,
+            h: _zy1 - _zy0
+        });
+    }
+
     // --- 3. HEADER + MARKERS ---
     var _name = ""; var _biome = ""; var _tags = []; var _doors = ""; var _markers = [];
     with (obj_tpl_header) {
@@ -144,6 +172,7 @@ function scr_tpl_export(_cx, _cy) {
         art:       _art,
         collision: _cg,
         markers:   _markers,
+        zones:     _zones,
         floor_l:   _fl,
         floor_r:   _fr
     };

@@ -288,6 +288,7 @@ function scr_level_generate(_surface_biome, _main_len, _seed) {
     scr_tilemap_fill(_tm, 0);   // was: tilemap_fill(_tm, 0);
 
     with (obj_solid_tile)   instance_destroy();
+    with (obj_void_kill)    instance_destroy();
     with (obj_enemy_parent) instance_destroy();
     with (obj_player)       instance_destroy();
     with (obj_tpl_marker)   instance_destroy();
