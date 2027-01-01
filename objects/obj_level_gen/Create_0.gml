@@ -14,7 +14,16 @@ if (!variable_global_exists("templates")) {
 // scr_music_play makes re-entry a no-op instead of a restart.
 scr_music_play(mus_Desert_Surface, 0.7);
 
-seed       = 137;
+// PRD 4.4 (O2): True Death restarts the CURRENT level with the SAME seed.
+// The seed is fixed at first level start and read back on every reload
+// (room_restart re-runs this Create). The future level-exit flow picks a
+// fresh seed for the next level by overwriting global.level_seed.
+if (variable_global_exists("level_seed")) {
+    seed = global.level_seed;
+} else {
+    seed = 137;
+    global.level_seed = seed;
+}
 last_rooms = scr_level_generate("above", 15, seed);
 
 // Park the camera on the entrance (grid cell 1, row 2)
