@@ -57,10 +57,12 @@ function scr_tpl_load_all() {
             " workshop-exported templates");
     }
 
-	    // Normalize exports made before the floor-marker system existed
+	    // Normalize exports made before the floor-marker / block-size systems
     for (var _t2 = 0; _t2 < array_length(global.templates); _t2++) {
         if (!variable_struct_exists(global.templates[_t2], "floor_l")) global.templates[_t2].floor_l = 21;
         if (!variable_struct_exists(global.templates[_t2], "floor_r")) global.templates[_t2].floor_r = 21;
+        if (!variable_struct_exists(global.templates[_t2], "cells_w")) global.templates[_t2].cells_w = 1;
+        if (!variable_struct_exists(global.templates[_t2], "cells_h")) global.templates[_t2].cells_h = 1;
     }
     show_debug_message("Loaded " + string(array_length(global.templates)) + " room templates");
 }
